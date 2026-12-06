@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Header from './components/Header';
 import InAppBrowserBanner from './components/InAppBrowserBanner';
 import LandingView from './components/LandingView';
@@ -8,6 +8,8 @@ import ResultView from './components/ResultView';
 import { LAYOUTS, FILTERS, FRAMES, DEFAULT_BEAUTY } from './data/presets';
 import { renderPhotoboothStrip, generateRecapVideo } from './utils/canvasRenderer';
 import { createDemoPhotos } from './utils/demoPhotos';
+import { createTemporaryHttpsUrl, fetchSavedPhotoAsDataUrl } from './utils/tempShare';
+import { getOpenInChromeUrl } from './utils/inAppBrowser';
 
 export default function App() {
   const [step, setStep] = useState('landing'); // 'landing' | 'capture' | 'edit' | 'result'
@@ -25,8 +27,44 @@ export default function App() {
   const [stickers, setStickers] = useState([]);
 
   const [isExporting, setIsExporting] = useState(false);
+  const [openingChrome, setOpeningChrome] = useState(false);
+  const [restoringPhoto, setRestoringPhoto] = useState(false);
+  const [autoDownloadFlag, setAutoDownloadFlag] = useState(false);
   const [finalImageUrl, setFinalImageUrl] = useState('');
   const [videoState, setVideoState] = useState({ status: 'idle', url: '', ext: 'mp4', error: '', progress: 0 });
+
+  // Khi được chuyển từ Messenger / Zalo sang Chrome kèm ?saved=<url>, tự động khôi phục đúng tấm ảnh vừa chụp!
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const savedUrl = params.get('saved');
+    const shouldAutoDl = params.get('autodl') === '1';
+
+    if (!savedUrl || !savedUrl.startsWith('https://')) return;
+
+    let cancelled = false;
+    setRestoringPhoto(true);
+
+    fetchSavedPhotoAsDataUrl(savedUrl)
+      .then((dataUrl) => {
+        if (cancelled) return;
+        setFinalImageUrl(dataUrl);
+        setAutoDownloadFlag(shouldAutoDl);
+        setStep('result');
+        // Xóa query ?saved khỏi thanh địa chỉ cho gọn
+        const cleanPath = `${window.location.origin}${window.location.pathname}`;
+        window.history.replaceState({}, '', cleanPath);
+      })
+      .catch(() => {
+        // Nếu link tạm đã hết hạn sau 1 giờ, quay về trang chủ bình thường
+      })
+      .finally(() => {
+        if (!cancelled) setRestoringPhoto(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function goToStep(nextStep) {
     setStep(nextStep);
@@ -66,12 +104,14 @@ export default function App() {
     setMotionFrames(Array(selectedLayout.shots).fill(null));
     setStickers([]);
     setFinalImageUrl('');
+    setAutoDownloadFlag(false);
     goToStep('landing');
   }
 
   async function handleExport() {
     setIsExporting(true);
     resetVideoState();
+    setAutoDownloadFlag(false);
     try {
       const dataUrl = await renderPhotoboothStrip(photos, {
         layout: selectedLayout,
@@ -90,6 +130,44 @@ export default function App() {
       setIsExporting(false);
     }
   }
+
+  /**
+   * Mở trang sang Chrome NHƯNG vẫn giữ nguyên ảnh vừa chụp (và tự tải xuống ngay trên Chrome)!
+   */
+  const handleOpenChromeWithPhoto = useCallback(async () => {
+    setOpeningChrome(true);
+    try {
+      let imageToTransfer = finalImageUrl;
+      // Nếu đang ở màn hình StudioEditor mà khách bấm Mở Chrome, render nhanh ảnh hiện tại để mang theo luôn
+      if (!imageToTransfer && photos.filter(Boolean).length === selectedLayout.shots) {
+        imageToTransfer = await renderPhotoboothStrip(photos, {
+          layout: selectedLayout,
+          frame: selectedFrame,
+          filter: selectedFilter,
+          beauty,
+          caption,
+          showDate,
+          captionFont,
+          stickers,
+          previewMode: false,
+        });
+        setFinalImageUrl(imageToTransfer);
+      }
+
+      if (imageToTransfer) {
+        const tempHttpsUrl = await createTemporaryHttpsUrl(imageToTransfer, `hynmsnap-${Date.now()}.png`);
+        const base = `${window.location.origin}${window.location.pathname}`;
+        const handoffUrl = `${base}?saved=${encodeURIComponent(tempHttpsUrl)}&autodl=1`;
+        window.location.href = getOpenInChromeUrl(handoffUrl);
+      } else {
+        window.location.href = getOpenInChromeUrl();
+      }
+    } catch {
+      window.location.href = getOpenInChromeUrl();
+    } finally {
+      setTimeout(() => setOpeningChrome(false), 1500);
+    }
+  }, [finalImageUrl, photos, selectedLayout, selectedFrame, selectedFilter, beauty, caption, showDate, captionFont, stickers]);
 
   const handleGenerateVideo = useCallback(async () => {
     setVideoState({ status: 'loading', url: '', ext: 'mp4', error: '', progress: 5 });
@@ -123,71 +201,92 @@ export default function App() {
     }
   }, [photos, motionFrames, selectedLayout, selectedFrame, selectedFilter, beauty, caption, showDate, captionFont, stickers]);
 
+  const hasCapturedStrip = Boolean(finalImageUrl) || photos.filter(Boolean).length === selectedLayout.shots;
+
   return (
     <div className="min-h-screen bg-cream text-ink">
-      <InAppBrowserBanner />
+      <InAppBrowserBanner
+        hasPhoto={hasCapturedStrip}
+        onOpenChromeWithPhoto={handleOpenChromeWithPhoto}
+        openingChrome={openingChrome}
+      />
       <Header step={step} onResetHome={handleResetHome} />
 
-      {step === 'landing' && (
-        <LandingView
-          selectedLayout={selectedLayout}
-          onSelectLayout={handleSelectLayout}
-          onStartMode={handleStartMode}
-          onQuickDemo={handleQuickDemo}
-        />
-      )}
+      {restoringPhoto ? (
+        <main className="flex min-h-[70vh] flex-col items-center justify-center px-4 text-center">
+          <div className="h-10 w-10 animate-spin rounded-full border-4 border-stone-200 border-t-ink" />
+          <p className="mt-4 text-sm font-bold text-ink">Đang nhận ảnh bạn vừa chụp sang Chrome...</p>
+          <p className="mt-1 text-xs text-muted">Chờ 1 giây thôi là tải ảnh về máy ngay!</p>
+        </main>
+      ) : (
+        <>
+          {step === 'landing' && (
+            <LandingView
+              selectedLayout={selectedLayout}
+              onSelectLayout={handleSelectLayout}
+              onStartMode={handleStartMode}
+              onQuickDemo={handleQuickDemo}
+            />
+          )}
 
-      {step === 'capture' && (
-        <CaptureView
-          mode={captureMode}
-          onSwitchMode={setCaptureMode}
-          layout={selectedLayout}
-          selectedFilter={selectedFilter}
-          onSelectFilter={setSelectedFilter}
-          photos={photos}
-          setPhotos={setPhotos}
-          motionFrames={motionFrames}
-          setMotionFrames={setMotionFrames}
-          onContinueToEdit={() => goToStep('edit')}
-          onUseDemoPhotos={handleQuickDemo}
-        />
-      )}
+          {step === 'capture' && (
+            <CaptureView
+              mode={captureMode}
+              onSwitchMode={setCaptureMode}
+              layout={selectedLayout}
+              selectedFilter={selectedFilter}
+              onSelectFilter={setSelectedFilter}
+              photos={photos}
+              setPhotos={setPhotos}
+              motionFrames={motionFrames}
+              setMotionFrames={setMotionFrames}
+              onContinueToEdit={() => goToStep('edit')}
+              onUseDemoPhotos={handleQuickDemo}
+            />
+          )}
 
-      {step === 'edit' && (
-        <StudioEditor
-          layout={selectedLayout}
-          photos={photos}
-          selectedFrame={selectedFrame}
-          onSelectFrame={setSelectedFrame}
-          selectedFilter={selectedFilter}
-          onSelectFilter={setSelectedFilter}
-          beauty={beauty}
-          onChangeBeauty={setBeauty}
-          caption={caption}
-          onChangeCaption={setCaption}
-          showDate={showDate}
-          onToggleDate={setShowDate}
-          captionFont={captionFont}
-          onChangeCaptionFont={setCaptionFont}
-          stickers={stickers}
-          setStickers={setStickers}
-          onBackToCapture={() => goToStep('capture')}
-          onExport={handleExport}
-          isExporting={isExporting}
-        />
-      )}
+          {step === 'edit' && (
+            <StudioEditor
+              layout={selectedLayout}
+              photos={photos}
+              selectedFrame={selectedFrame}
+              onSelectFrame={setSelectedFrame}
+              selectedFilter={selectedFilter}
+              onSelectFilter={setSelectedFilter}
+              beauty={beauty}
+              onChangeBeauty={setBeauty}
+              caption={caption}
+              onChangeCaption={setCaption}
+              showDate={showDate}
+              onToggleDate={setShowDate}
+              captionFont={captionFont}
+              onChangeCaptionFont={setCaptionFont}
+              stickers={stickers}
+              setStickers={setStickers}
+              onBackToCapture={() => goToStep('capture')}
+              onExport={handleExport}
+              isExporting={isExporting}
+            />
+          )}
 
-      {step === 'result' && (
-        <ResultView
-          finalImageUrl={finalImageUrl}
-          videoState={videoState}
-          onGenerateVideo={handleGenerateVideo}
-          onBackToEdit={() => {
-            resetVideoState();
-            goToStep('edit');
-          }}
-          onStartFresh={handleResetHome}
-        />
+          {step === 'result' && (
+            <ResultView
+              finalImageUrl={finalImageUrl}
+              hasSourcePhotos={photos.filter(Boolean).length === selectedLayout.shots}
+              autoDownloadOnMount={autoDownloadFlag}
+              onClearAutoDownload={() => setAutoDownloadFlag(false)}
+              onOpenChromeWithPhoto={handleOpenChromeWithPhoto}
+              openingChrome={openingChrome}
+              videoState={videoState}
+              onGenerateVideo={handleGenerateVideo}
+              onBackToEdit={() => {
+                resetVideoState();
+                goToStep('edit');
+              }}
+              onStartFresh={handleResetHome}
+            />
+          )}
+        </>
       )}
     </div>
   );

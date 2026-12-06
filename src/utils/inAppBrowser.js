@@ -28,14 +28,14 @@ export function getBrowserEnvironment() {
 }
 
 /**
- * Tạo Android Intent URL để bật thẳng trang hiện tại ra Google Chrome / trình duyệt ngoài
+ * Tạo Android Intent URL để bật thẳng trang (hoặc link kèm ảnh vừa chụp) ra Google Chrome
  */
-export function getOpenInChromeUrl() {
+export function getOpenInChromeUrl(targetUrl) {
   if (typeof window === 'undefined') return '';
-  const currentUrl = window.location.href;
-  const cleanUrl = currentUrl.replace(/^https?:\/\//, '');
-  const scheme = window.location.protocol.replace(':', '') || 'https';
-  const fallback = encodeURIComponent(currentUrl);
+  const urlToOpen = targetUrl || window.location.href;
+  const cleanUrl = urlToOpen.replace(/^https?:\/\//, '');
+  const scheme = urlToOpen.startsWith('http://') ? 'http' : 'https';
+  const fallback = encodeURIComponent(urlToOpen);
   return `intent://${cleanUrl}#Intent;scheme=${scheme};package=com.android.chrome;S.browser_fallback_url=${fallback};end`;
 }
 

@@ -1367,7 +1367,7 @@ function drawCoverSource(
   }
 }
 
-function drawFooter(ctx, frame, width, height, caption, showDate, captionFont) {
+function drawFooter(ctx, frame, width, height, caption, showDate, captionFont, hideWatermark = false) {
   ctx.save();
   const now = new Date();
   const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
@@ -1386,7 +1386,14 @@ function drawFooter(ctx, frame, width, height, caption, showDate, captionFont) {
 
     ctx.fillStyle = '#A1A1AA';
     ctx.font = '500 12px "JetBrains Mono", monospace';
-    ctx.fillText(showDate ? `${BRAND_NAME} · ${dateStr}` : `${BRAND_NAME} studio`, padX, topY + 20);
+    const subSpotify = hideWatermark
+      ? showDate
+        ? dateStr
+        : 'Now Playing'
+      : showDate
+      ? `${BRAND_NAME} · ${dateStr}`
+      : `${BRAND_NAME} studio`;
+    ctx.fillText(subSpotify, padX, topY + 20);
 
     ctx.textAlign = 'right';
     ctx.fillStyle = '#1DB954';
@@ -1457,7 +1464,7 @@ function drawFooter(ctx, frame, width, height, caption, showDate, captionFont) {
 
     ctx.fillStyle = '#9CA3AF';
     ctx.font = '600 12px "JetBrains Mono", monospace';
-    ctx.fillText(`#${BRAND_NAME} #photobooth #genz`, padX, topY + 56);
+    ctx.fillText(hideWatermark ? '#photobooth #genz' : `#${BRAND_NAME} #photobooth #genz`, padX, topY + 56);
     ctx.restore();
     return;
   }
@@ -1480,7 +1487,14 @@ function drawFooter(ctx, frame, width, height, caption, showDate, captionFont) {
 
     ctx.fillStyle = '#52525B';
     ctx.font = '600 11px "JetBrains Mono", monospace';
-    ctx.fillText(showDate ? `${dateStr} · CASH 0 VND · ${BRAND_NAME}` : `THANK YOU · ${BRAND_NAME}`, width / 2, topY + 38);
+    const receiptSub = hideWatermark
+      ? showDate
+        ? `${dateStr} · CASH 0 VND`
+        : 'THANK YOU'
+      : showDate
+      ? `${dateStr} · CASH 0 VND · ${BRAND_NAME}`
+      : `THANK YOU · ${BRAND_NAME}`;
+    ctx.fillText(receiptSub, width / 2, topY + 38);
 
     drawBarcode(ctx, width / 2, topY + 50, 26, '#18181B');
     ctx.restore();
@@ -1492,7 +1506,7 @@ function drawFooter(ctx, frame, width, height, caption, showDate, captionFont) {
     ctx.fillStyle = '#111827';
     ctx.textAlign = 'center';
     ctx.font = '700 16px "JetBrains Mono", monospace';
-    ctx.fillText(text || 'hynmsnap.exe · OK', width / 2, topY + 6, width - 80);
+    ctx.fillText(text || 'photobooth.exe · OK', width / 2, topY + 6, width - 80);
 
     // Classic 3D OK & SAVE buttons
     [
@@ -1520,7 +1534,6 @@ function drawFooter(ctx, frame, width, height, caption, showDate, captionFont) {
 
   if (frame.pattern === 'gameboy-pixel') {
     const midY = height - 68;
-    // Left D-Pad cross
     const dx = 94;
     ctx.fillStyle = '#3B0764';
     roundedRectPath(ctx, dx - 30, midY - 10, 60, 20, 4);
@@ -1528,7 +1541,6 @@ function drawFooter(ctx, frame, width, height, caption, showDate, captionFont) {
     roundedRectPath(ctx, dx - 10, midY - 30, 20, 60, 4);
     ctx.fill();
 
-    // Right A & B magenta buttons
     const ax = width - 78;
     const bx = width - 124;
     [
@@ -1546,14 +1558,14 @@ function drawFooter(ctx, frame, width, height, caption, showDate, captionFont) {
       ctx.fillText(lbl, px, py + 1);
     });
 
-    // Center caption + date
     ctx.textAlign = 'center';
     ctx.fillStyle = '#3B0764';
     ctx.font = '800 15px "JetBrains Mono", monospace';
     ctx.fillText(text || 'LEVEL 99 CUTENESS', width / 2, midY - 6, width - 300);
     ctx.fillStyle = '#7E22CE';
     ctx.font = '700 11px "JetBrains Mono", monospace';
-    ctx.fillText(showDate ? `${dateStr} · ${BRAND_NAME}` : BRAND_NAME, width / 2, midY + 18);
+    const gbSub = hideWatermark ? (showDate ? dateStr : '') : showDate ? `${dateStr} · ${BRAND_NAME}` : BRAND_NAME;
+    if (gbSub) ctx.fillText(gbSub, width / 2, midY + 18);
     ctx.restore();
     return;
   }
@@ -1575,11 +1587,20 @@ function drawFooter(ctx, frame, width, height, caption, showDate, captionFont) {
     ctx.fillText(text, width / 2, footerCenterY - 12, width - 88);
   }
 
-  const bottomMeta = showDate ? `${dateStr}  ·  ${BRAND_NAME}` : `made with ${BRAND_NAME}`;
-  ctx.fillStyle = frame.subTextColor;
-  ctx.globalAlpha = 0.92;
-  ctx.font = '700 13px "JetBrains Mono", monospace';
-  ctx.fillText(bottomMeta, width / 2, footerCenterY + 26);
+  const bottomMeta = hideWatermark
+    ? showDate
+      ? dateStr
+      : ''
+    : showDate
+    ? `${dateStr}  ·  ${BRAND_NAME}`
+    : `made with ${BRAND_NAME}`;
+
+  if (bottomMeta) {
+    ctx.fillStyle = frame.subTextColor;
+    ctx.globalAlpha = 0.92;
+    ctx.font = '700 13px "JetBrains Mono", monospace';
+    ctx.fillText(bottomMeta, width / 2, footerCenterY + 26);
+  }
   ctx.restore();
 }
 
@@ -1627,7 +1648,18 @@ export function loadImage(src) {
  * - previewMode=false: 2x Retina PNG for crisp final download
  */
 export async function renderPhotoboothStrip(photoUrls, options) {
-  const { layout, frame, filter, beauty, caption, showDate, captionFont, stickers, previewMode = false } = options;
+  const {
+    layout,
+    frame,
+    filter,
+    beauty,
+    caption,
+    showDate,
+    captionFont,
+    hideWatermark = false,
+    stickers,
+    previewMode = false,
+  } = options;
   const { canvasWidth, canvasHeight, slots } = computeLayoutMetrics(layout);
   const scale = previewMode ? 1 : 2;
 
@@ -1664,7 +1696,7 @@ export async function renderPhotoboothStrip(photoUrls, options) {
   });
 
   drawFrameForegroundDecor(ctx, frame, canvasWidth, canvasHeight, slots);
-  drawFooter(ctx, frame, canvasWidth, canvasHeight, caption, showDate, captionFont);
+  drawFooter(ctx, frame, canvasWidth, canvasHeight, caption, showDate, captionFont, hideWatermark);
   drawStickers(ctx, stickers, canvasWidth, canvasHeight);
 
   return previewMode ? canvas.toDataURL('image/jpeg', 0.88) : canvas.toDataURL('image/png', 1.0);
@@ -1689,11 +1721,6 @@ export function pickSupportedVideoMimeType() {
 
 /**
  * Generate an authentic real-life Photobooth Video Recap (Photoism / Life4Cuts style):
- * Plays each slot ONE BY ONE sequentially:
- *   - Previous slots stay locked as crisp captured stills
- *   - Current active slot plays live posing motion (or smooth pose zoom for uploaded photos) -> white shutter flash SNAP!
- *   - Upcoming slots show clean studio waiting placeholders (02, 03, 04...)
- *   - Ends with a clean grand finale holding the completed photobooth strip!
  */
 export async function generateRecapVideo(photoUrls, motionFrames, options, onProgress) {
   const mimeType = pickSupportedVideoMimeType();
@@ -1701,7 +1728,7 @@ export async function generateRecapVideo(photoUrls, motionFrames, options, onPro
     throw new Error('Trình duyệt này chưa hỗ trợ xuất Video Recap. Hãy mở bằng Safari hoặc Chrome nhé!');
   }
 
-  const { layout, frame, filter, beauty, caption, showDate, captionFont, stickers } = options;
+  const { layout, frame, filter, beauty, caption, showDate, captionFont, hideWatermark = false, stickers } = options;
   const { canvasWidth, canvasHeight, slots } = computeLayoutMetrics(layout);
 
   const canvas = document.createElement('canvas');
@@ -1724,10 +1751,10 @@ export async function generateRecapVideo(photoUrls, motionFrames, options, onPro
   );
 
   const fps = 24;
-  const liveFramesPerShot = slots.length <= 2 ? 36 : 28; // ~1.15s - 1.5s posing per slot
-  const flashFramesPerShot = 6; // ~0.25s crisp white shutter flash
+  const liveFramesPerShot = slots.length <= 2 ? 36 : 28;
+  const flashFramesPerShot = 6;
   const framesPerShot = liveFramesPerShot + flashFramesPerShot;
-  const finaleFrames = 28; // ~1.15s hold on completed strip
+  const finaleFrames = 28;
   const totalFrames = slots.length * framesPerShot + finaleFrames;
   const frameIntervalMs = 1000 / fps;
 
@@ -1767,7 +1794,6 @@ export async function generateRecapVideo(photoUrls, motionFrames, options, onPro
       const seq = loadedMotionSequences[idx];
 
       if (idx < activeShotIdx) {
-        // Already captured slot: locked crisp final photo
         if (staticImg) {
           drawCoverSource(
             ctx,
@@ -1785,7 +1811,6 @@ export async function generateRecapVideo(photoUrls, motionFrames, options, onPro
           );
         }
       } else if (idx === activeShotIdx && !inFinale) {
-        // Currently shooting this slot!
         const isFlashing = localFrame >= liveFramesPerShot;
 
         if (!isFlashing) {
@@ -1807,7 +1832,6 @@ export async function generateRecapVideo(photoUrls, motionFrames, options, onPro
               beauty
             );
           } else if (staticImg) {
-            // Smooth pose-in zoom for uploaded static photos
             const zoom = 1.12 - t * 0.12;
             drawCoverSource(
               ctx,
@@ -1825,7 +1849,6 @@ export async function generateRecapVideo(photoUrls, motionFrames, options, onPro
             );
           }
 
-          // Subtle live REC dot indicator on active slot
           ctx.save();
           ctx.fillStyle = 'rgba(0,0,0,0.45)';
           roundedRectPath(ctx, slot.x + 12, slot.y + 12, 62, 22, 11);
@@ -1841,7 +1864,6 @@ export async function generateRecapVideo(photoUrls, motionFrames, options, onPro
           ctx.fillText(`0${idx + 1}`, slot.x + 35, slot.y + 23.5);
           ctx.restore();
         } else {
-          // SNAP! Shutter flash fading into locked still photo
           const flashT = (localFrame - liveFramesPerShot) / Math.max(1, flashFramesPerShot - 1);
           if (staticImg) {
             drawCoverSource(
@@ -1866,7 +1888,6 @@ export async function generateRecapVideo(photoUrls, motionFrames, options, onPro
           ctx.restore();
         }
       } else {
-        // Upcoming waiting slot (darkened clean placeholder with slot number)
         ctx.save();
         roundedRectPath(ctx, slot.x, slot.y, slot.width, slot.height, frame.photoRadius);
         ctx.fillStyle = 'rgba(20, 20, 22, 0.28)';
@@ -1885,9 +1906,8 @@ export async function generateRecapVideo(photoUrls, motionFrames, options, onPro
     });
 
     drawFrameForegroundDecor(ctx, frame, canvasWidth, canvasHeight, slots);
-    drawFooter(ctx, frame, canvasWidth, canvasHeight, caption, showDate, captionFont);
+    drawFooter(ctx, frame, canvasWidth, canvasHeight, caption, showDate, captionFont, hideWatermark);
 
-    // Reveal stickers once all photos are snapped (or softly during finale)
     if (inFinale || activeShotIdx > 0) {
       drawStickers(ctx, stickers, canvasWidth, canvasHeight);
     }

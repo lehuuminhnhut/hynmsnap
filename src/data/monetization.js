@@ -2,7 +2,19 @@
  * Cấu hình kiếm tiền & liên hệ Giai đoạn 1 (0đ chi phí) cho hynmsnap.
  */
 export const MONETIZATION_CONFIG = {
-  // 1. VietQR Donate ("Mời dev ly trà đá")
+  // 1. Gói VIP (Mở full 6 Frame hot nhất + Bỏ Watermark)
+  vip: {
+    price: 10000,
+    priceLabel: '10.000đ',
+    transferNote: 'VIP HYNMSNAP',
+    // 👉 THAY LINK NÀY BẰNG LINK SHOPEE AFFILIATE CỦA BẠN (vd: https://s.shopee.vn/xxxxxx)
+    // Mỗi khi khách bấm mở VIP miễn phí 24h, họ mở Shopee qua link này và bạn ăn hoa hồng 7 ngày!
+    shopeeUnlockUrl: 'https://shopee.vn/flash_sale',
+    zaloSupportUrl: 'https://zalo.me/0886471134',
+    zaloPhone: '0886471134',
+  },
+
+  // 2. VietQR Donate ("Mời dev ly trà đá")
   donate: {
     enabled: true,
     bankId: 'VCB',
@@ -18,7 +30,7 @@ export const MONETIZATION_CONFIG = {
       'Mình là học sinh tự code hynmsnap miễn phí cho mọi người chụp ảnh đẹp. Nếu bạn thấy vui thì mời mình 1 ly trà đá lấy động lực vẽ thêm nhiều Frame trend hơn nhé!',
   },
 
-  // 2. Dịch vụ đặt làm Frame riêng (Cặp đôi / Lớp / Sinh nhật Idol) — 4 kênh liên hệ trực tiếp
+  // 3. Dịch vụ đặt làm Frame riêng (Cặp đôi / Lớp / Sinh nhật Idol) — 4 kênh liên hệ trực tiếp
   customFrame: {
     enabled: true,
     priceText: 'Từ 29k / Frame',
@@ -57,7 +69,7 @@ export const MONETIZATION_CONFIG = {
     ],
   },
 
-  // 3. Thẻ gợi ý phụ kiện chụp ảnh (Affiliate Shopee / TikTok Shop)
+  // 4. Thẻ gợi ý phụ kiện chụp ảnh (Affiliate Shopee / TikTok Shop)
   affiliates: [
     {
       id: 'light',
@@ -89,12 +101,19 @@ export const MONETIZATION_CONFIG = {
   ],
 };
 
-export function getVietQrImageUrl(amount = MONETIZATION_CONFIG.donate.defaultAmount) {
-  const { bankId, accountNo, accountName, transferNote } = MONETIZATION_CONFIG.donate;
+export function getVietQrImageUrl(
+  amount = MONETIZATION_CONFIG.donate.defaultAmount,
+  transferNote = MONETIZATION_CONFIG.donate.transferNote
+) {
+  const { bankId, accountNo, accountName } = MONETIZATION_CONFIG.donate;
   const params = new URLSearchParams({
     amount: String(amount),
     addInfo: transferNote,
     accountName,
   });
   return `https://img.vietqr.io/image/${encodeURIComponent(bankId)}-${encodeURIComponent(accountNo)}-compact2.png?${params.toString()}`;
+}
+
+export function getVipVietQrImageUrl() {
+  return getVietQrImageUrl(MONETIZATION_CONFIG.vip.price, MONETIZATION_CONFIG.vip.transferNote);
 }

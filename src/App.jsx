@@ -5,11 +5,15 @@ import LandingView from './components/LandingView';
 import CaptureView from './components/CaptureView';
 import StudioEditor from './components/StudioEditor';
 import ResultView from './components/ResultView';
+import VipModal from './components/VipModal';
 import { LAYOUTS, FILTERS, FRAMES, DEFAULT_BEAUTY } from './data/presets';
 import { renderPhotoboothStrip, generateRecapVideo } from './utils/canvasRenderer';
 import { createDemoPhotos } from './utils/demoPhotos';
 import { createTemporaryHttpsUrl, fetchSavedPhotoAsDataUrl } from './utils/tempShare';
 import { getOpenInChromeUrl } from './utils/inAppBrowser';
+import { getVipStatus, isVipFrame } from './utils/vipAccess';
+
+const DEFAULT_FREE_FRAME = FRAMES.find((f) => !isVipFrame(f.id)) || FRAMES[0];
 
 export default function App() {
   const [step, setStep] = useState('landing'); // 'landing' | 'capture' | 'edit' | 'result'
@@ -17,10 +21,14 @@ export default function App() {
   const [selectedLayout, setSelectedLayout] = useState(LAYOUTS[0]);
   const [selectedFilter, setSelectedFilter] = useState(FILTERS[1]); // Seoul Soft default
   const [beauty, setBeauty] = useState(DEFAULT_BEAUTY);
-  const [selectedFrame, setSelectedFrame] = useState(FRAMES[0]); // Spotify Music featured default
-  const [caption, setCaption] = useState(FRAMES[0].defaultCaption);
+  const [selectedFrame, setSelectedFrame] = useState(DEFAULT_FREE_FRAME);
+  const [caption, setCaption] = useState(DEFAULT_FREE_FRAME.defaultCaption);
   const [showDate, setShowDate] = useState(true);
+  const [hideWatermark, setHideWatermark] = useState(false);
   const [captionFont, setCaptionFont] = useState('serif');
+
+  const [vipStatus, setVipStatus] = useState(() => getVipStatus());
+  const [showVipModal, setShowVipModal] = useState(false);
 
   const [photos, setPhotos] = useState(Array(LAYOUTS[0].shots).fill(null));
   const [motionFrames, setMotionFrames] = useState(Array(LAYOUTS[0].shots).fill(null));
@@ -68,9 +76,7 @@ export default function App() {
         const cleanPath = `${window.location.origin}${window.location.pathname}`;
         window.history.replaceState({}, '', cleanPath);
       })
-      .catch(() => {
-        // Nếu link tạm đã hết hạn sau 1 giờ, quay về trang chủ bình thường
-      })
+      .catch(() => {})
       .finally(() => {
         if (!cancelled) setRestoringPhoto(false);
       });
@@ -122,7 +128,14 @@ export default function App() {
     goToStep('landing');
   }
 
+  const effectiveHideWatermark = vipStatus.isVip && hideWatermark;
+
   async function handleExport() {
+    if (isVipFrame(selectedFrame.id) && !vipStatus.isVip) {
+      setShowVipModal(true);
+      return;
+    }
+
     setIsExporting(true);
     resetVideoState();
     setAutoDownloadFlag(false);
@@ -135,6 +148,7 @@ export default function App() {
         caption,
         showDate,
         captionFont,
+        hideWatermark: effectiveHideWatermark,
         stickers,
         previewMode: false,
       });
@@ -145,14 +159,16 @@ export default function App() {
     }
   }
 
-  /**
-   * Mở trang sang Chrome NHƯNG vẫn giữ nguyên ảnh (và Video Recap nếu đã tạo) để tải về máy!
-   */
   const handleOpenChromeWithPhoto = useCallback(async () => {
     setOpeningChrome(true);
     try {
       let imageToTransfer = finalImageUrl;
       if (!imageToTransfer && photos.filter(Boolean).length === selectedLayout.shots) {
+        if (isVipFrame(selectedFrame.id) && !vipStatus.isVip) {
+          setOpeningChrome(false);
+          setShowVipModal(true);
+          return;
+        }
         imageToTransfer = await renderPhotoboothStrip(photos, {
           layout: selectedLayout,
           frame: selectedFrame,
@@ -161,6 +177,7 @@ export default function App() {
           caption,
           showDate,
           captionFont,
+          hideWatermark: effectiveHideWatermark,
           stickers,
           previewMode: false,
         });
@@ -205,6 +222,8 @@ export default function App() {
     caption,
     showDate,
     captionFont,
+    effectiveHideWatermark,
+    vipStatus.isVip,
     stickers,
   ]);
 
@@ -222,6 +241,7 @@ export default function App() {
           caption,
           showDate,
           captionFont,
+          hideWatermark: effectiveHideWatermark,
           stickers,
         },
         (pct) => {
@@ -238,7 +258,19 @@ export default function App() {
         progress: 0,
       });
     }
-  }, [photos, motionFrames, selectedLayout, selectedFrame, selectedFilter, beauty, caption, showDate, captionFont, stickers]);
+  }, [
+    photos,
+    motionFrames,
+    selectedLayout,
+    selectedFrame,
+    selectedFilter,
+    beauty,
+    caption,
+    showDate,
+    captionFont,
+    effectiveHideWatermark,
+    stickers,
+  ]);
 
   const hasCapturedStrip = Boolean(finalImageUrl) || photos.filter(Boolean).length === selectedLayout.shots;
 
@@ -249,7 +281,12 @@ export default function App() {
         onOpenChromeWithPhoto={handleOpenChromeWithPhoto}
         openingChrome={openingChrome}
       />
-      <Header step={step} onResetHome={handleResetHome} />
+      <Header
+        step={step}
+        onResetHome={handleResetHome}
+        vipStatus={vipStatus}
+        onOpenVip={() => setShowVipModal(true)}
+      />
 
       {restoringPhoto ? (
         <main className="flex min-h-[70vh] flex-col items-center justify-center px-4 text-center">
@@ -298,6 +335,16 @@ export default function App() {
               onChangeCaption={setCaption}
               showDate={showDate}
               onToggleDate={setShowDate}
+              hideWatermark={effectiveHideWatermark}
+              onToggleHideWatermark={(val) => {
+                if (!vipStatus.isVip) {
+                  setShowVipModal(true);
+                  return;
+                }
+                setHideWatermark(val);
+              }}
+              vipStatus={vipStatus}
+              onOpenVip={() => setShowVipModal(true)}
               captionFont={captionFont}
               onChangeCaptionFont={setCaptionFont}
               stickers={stickers}
@@ -327,6 +374,15 @@ export default function App() {
           )}
         </>
       )}
+
+      <VipModal
+        open={showVipModal}
+        onClose={() => setShowVipModal(false)}
+        vipStatus={vipStatus}
+        onVipUpdated={(nextStatus) => {
+          setVipStatus(nextStatus);
+        }}
+      />
     </div>
   );
 }

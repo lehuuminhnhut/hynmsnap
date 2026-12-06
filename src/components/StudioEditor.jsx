@@ -9,9 +9,12 @@ import {
   Trash2,
   Loader2,
   Sparkles,
+  Crown,
+  Lock,
 } from 'lucide-react';
 import { FRAMES, FRAME_CATEGORIES, FILTERS, BEAUTY_PRESETS, STICKERS } from '../data/presets';
 import { computeLayoutMetrics, renderPhotoboothStrip } from '../utils/canvasRenderer';
+import { isVipFrame } from '../utils/vipAccess';
 
 const TABS = [
   { id: 'frame', label: 'Frame', icon: Palette },
@@ -33,6 +36,10 @@ export default function StudioEditor({
   onChangeCaption,
   showDate,
   onToggleDate,
+  hideWatermark,
+  onToggleHideWatermark,
+  vipStatus,
+  onOpenVip,
   captionFont,
   onChangeCaptionFont,
   stickers,
@@ -50,6 +57,7 @@ export default function StudioEditor({
 
   const metrics = computeLayoutMetrics(layout);
   const aspectRatio = `${metrics.canvasWidth} / ${metrics.canvasHeight}`;
+  const isCurrentFrameLocked = isVipFrame(selectedFrame.id) && !vipStatus?.isVip;
 
   const filteredFrames =
     activeCategory === 'Tất cả' ? FRAMES : FRAMES.filter((f) => f.category === activeCategory);
@@ -66,6 +74,7 @@ export default function StudioEditor({
         caption,
         showDate,
         captionFont,
+        hideWatermark,
         stickers: [],
         previewMode: true,
       })
@@ -79,7 +88,7 @@ export default function StudioEditor({
       active = false;
       clearTimeout(timer);
     };
-  }, [photos, layout, selectedFrame, selectedFilter, beauty, caption, showDate, captionFont]);
+  }, [photos, layout, selectedFrame, selectedFilter, beauty, caption, showDate, captionFont, hideWatermark]);
 
   function handleAddSticker(label) {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -251,6 +260,8 @@ export default function StudioEditor({
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                   {filteredFrames.map((frame) => {
                     const active = frame.id === selectedFrame.id;
+                    const frameIsVip = isVipFrame(frame.id);
+                    const locked = frameIsVip && !vipStatus?.isVip;
                     return (
                       <button
                         key={frame.id}
@@ -275,10 +286,23 @@ export default function StudioEditor({
                           <p className="truncate text-xs font-bold text-ink">{frame.name}</p>
                           <p className="truncate text-[10px] text-muted">{frame.category}</p>
                         </div>
-                        {frame.badge && (
-                          <span className="absolute right-1.5 top-1.5 rounded-full bg-roseaccent px-1.5 py-0.5 text-[8px] font-extrabold text-white">
-                            {frame.badge}
+                        {frameIsVip ? (
+                          <span
+                            className={`absolute right-1.5 top-1.5 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[8px] font-extrabold ${
+                              locked
+                                ? 'bg-amber-500 text-white'
+                                : 'bg-amber-100 text-amber-900 ring-1 ring-amber-300'
+                            }`}
+                          >
+                            {locked ? <Lock className="h-2.5 w-2.5" /> : <Crown className="h-2.5 w-2.5" />}
+                            <span>VIP</span>
                           </span>
+                        ) : (
+                          frame.badge && (
+                            <span className="absolute right-1.5 top-1.5 rounded-full bg-roseaccent px-1.5 py-0.5 text-[8px] font-extrabold text-white">
+                              {frame.badge}
+                            </span>
+                          )
                         )}
                       </button>
                     );
@@ -478,6 +502,31 @@ export default function StudioEditor({
                     className="h-4 w-4 accent-ink"
                   />
                 </label>
+
+                <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3">
+                  <div>
+                    <p className="flex items-center gap-1.5 text-xs font-bold text-ink">
+                      <Crown className="h-3.5 w-3.5 text-amber-600" />
+                      <span>Bỏ chữ Watermark hynmsnap</span>
+                      {!vipStatus?.isVip && (
+                        <span className="rounded-full bg-amber-500 px-1.5 py-0.5 text-[9px] font-extrabold text-white">
+                          VIP
+                        </span>
+                      )}
+                    </p>
+                    <p className="text-[11px] text-muted">
+                      {vipStatus?.isVip
+                        ? 'Đặc quyền VIP: tắt dòng chữ hynmsnap dưới ảnh'
+                        : 'Mở VIP miễn phí 24h hoặc mua 10k vĩnh viễn'}
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={hideWatermark}
+                    onChange={(e) => onToggleHideWatermark(e.target.checked)}
+                    className="h-4 w-4 accent-amber-600"
+                  />
+                </label>
               </div>
             )}
 
@@ -575,25 +624,36 @@ export default function StudioEditor({
             <span>Đổi ảnh</span>
           </button>
 
-          <button
-            type="button"
-            disabled={isExporting}
-            onClick={onExport}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-ink px-6 py-3.5 text-sm font-bold text-cream shadow-studio transition hover:bg-stone-800 active:scale-[0.99] disabled:opacity-60 sm:flex-none"
-          >
-            {isExporting ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Đang xuất ảnh HD...</span>
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-4 w-4" />
-                <span>Xuất Ảnh &amp; Video Recap</span>
-                <Download className="h-4 w-4" />
-              </>
-            )}
-          </button>
+          {isCurrentFrameLocked ? (
+            <button
+              type="button"
+              onClick={onOpenVip}
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-500 to-roseaccent px-6 py-3.5 text-sm font-extrabold text-white shadow-studio transition hover:opacity-95 active:scale-[0.99] sm:flex-none"
+            >
+              <Crown className="h-4 w-4" />
+              <span>Mở khóa Frame VIP (Free 24h / 10k)</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={isExporting}
+              onClick={onExport}
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-ink px-6 py-3.5 text-sm font-bold text-cream shadow-studio transition hover:bg-stone-800 active:scale-[0.99] disabled:opacity-60 sm:flex-none"
+            >
+              {isExporting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Đang xuất ảnh HD...</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4" />
+                  <span>Xuất Ảnh &amp; Video Recap</span>
+                  <Download className="h-4 w-4" />
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </main>

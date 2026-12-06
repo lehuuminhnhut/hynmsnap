@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, RotateCcw } from 'lucide-react';
+import { Sparkles, RotateCcw, Crown } from 'lucide-react';
 import { BRAND_NAME } from '../data/presets';
 
 const STEPS = [
@@ -8,10 +8,17 @@ const STEPS = [
   { id: 'result', label: '3. Lưu' },
 ];
 
-export default function Header({ step, onResetHome }) {
+export default function Header({ step, onResetHome, vipStatus, onOpenVip }) {
+  const vipLabel =
+    vipStatus?.mode === 'permanent'
+      ? 'VIP Vĩnh viễn'
+      : vipStatus?.mode === 'trial24h'
+      ? `VIP ${vipStatus.remainingHours}h`
+      : 'Mở VIP 10k';
+
   return (
     <header className="sticky top-0 z-40 border-b border-stone-200/80 bg-cream/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-3">
         <button
           type="button"
           onClick={onResetHome}
@@ -25,14 +32,14 @@ export default function Header({ step, onResetHome }) {
               {BRAND_NAME}
             </span>
             <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
-              seoul booth · free
+              seoul booth
             </span>
           </div>
         </button>
 
-        {step !== 'landing' ? (
-          <div className="flex items-center gap-1.5">
-            <div className="hidden items-center gap-1 rounded-full bg-sand/80 p-1 sm:flex">
+        <div className="flex items-center gap-1.5">
+          {step !== 'landing' && (
+            <div className="hidden items-center gap-1 rounded-full bg-sand/80 p-1 md:flex">
               {STEPS.map((item) => {
                 const active = item.id === step;
                 return (
@@ -47,20 +54,32 @@ export default function Header({ step, onResetHome }) {
                 );
               })}
             </div>
+          )}
+
+          <button
+            type="button"
+            onClick={onOpenVip}
+            className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-sm transition ${
+              vipStatus?.isVip
+                ? 'bg-amber-100 text-amber-900 ring-1 ring-amber-300'
+                : 'bg-gradient-to-r from-amber-500 to-roseaccent text-white hover:opacity-95'
+            }`}
+          >
+            <Crown className="h-3.5 w-3.5" />
+            <span>{vipLabel}</span>
+          </button>
+
+          {step !== 'landing' && (
             <button
               type="button"
               onClick={onResetHome}
-              className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink shadow-sm transition hover:bg-stone-50"
+              className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-ink shadow-sm transition hover:bg-stone-50"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              <span>Làm mới</span>
+              <span className="hidden sm:inline">Làm mới</span>
             </button>
-          </div>
-        ) : (
-          <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-xmas ring-1 ring-red-200/80">
-            🎄 BST Noel &amp; Tết 2027
-          </span>
-        )}
+          )}
+        </div>
       </div>
     </header>
   );

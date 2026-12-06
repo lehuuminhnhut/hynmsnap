@@ -1,0 +1,223 @@
+import React from 'react';
+import { Camera, ImagePlus, Sparkles, Film, Wand2, Check } from 'lucide-react';
+import { LAYOUTS } from '../data/presets';
+import { MONETIZATION_CONFIG } from '../data/monetization';
+
+function PreviewStripCard({ bg, border, title, dateText, emojis, className }) {
+  return (
+    <div
+      className={`w-32 rounded-2xl p-2.5 shadow-studio sm:w-36 ${className}`}
+      style={{ background: bg, border: `1.5px solid ${border}` }}
+    >
+      <div className="mb-1.5 text-center font-mono text-[7px] uppercase tracking-[0.2em] opacity-75">
+        ✦ HYNMSNAP ✦
+      </div>
+      <div className="space-y-1.5">
+        {emojis.map((em, i) => (
+          <div
+            key={i}
+            className="flex aspect-[4/3] items-center justify-center rounded-md bg-white/85 text-2xl shadow-inner"
+          >
+            {em}
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 text-center">
+        <p className="font-serif text-[11px] font-bold italic leading-tight">{title}</p>
+        <p className="font-mono text-[7px] opacity-75">{dateText}</p>
+      </div>
+    </div>
+  );
+}
+
+export default function LandingView({ selectedLayout, onSelectLayout, onStartMode, onQuickDemo }) {
+  return (
+    <main className="mx-auto max-w-5xl px-4 pb-16 pt-6 sm:pt-10">
+      {/* Hero Grid */}
+      <section className="grid items-center gap-8 lg:grid-cols-12">
+        <div className="lg:col-span-7">
+          <div className="inline-flex items-center gap-2 rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-ink shadow-sm">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            <span>Miễn phí 100% · Chụp ngay không cần tải app</span>
+          </div>
+
+          <h1 className="mt-4 text-3xl font-extrabold leading-[1.15] tracking-tight text-ink sm:text-5xl">
+            Photobooth chuẩn tiệm Hàn,{' '}
+            <span className="font-serif italic font-bold text-roseaccent">ngay trên điện thoại.</span>
+          </h1>
+
+          <p className="mt-3.5 max-w-xl text-sm leading-relaxed text-muted sm:text-base">
+            Chụp 4-cut trực tiếp hoặc ghép ảnh sẵn từ thư viện. Xuất ảnh sắc nét kèm{' '}
+            <strong className="font-semibold text-ink">Video Recap động</strong> như đi chụp Photoism ngoài tiệm —
+            full bộ Frame <strong className="font-semibold text-ink">Noel, Tết 2027, Hàn Quốc &amp; Y2K</strong>.
+          </p>
+
+          {/* Layout Picker */}
+          <div className="mt-6">
+            <div className="mb-2.5 flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-muted">
+                Bước 1 · Chọn bố cục ảnh
+              </span>
+              <span className="text-xs text-muted">{selectedLayout.shots} tấm ảnh</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2.5">
+              {LAYOUTS.map((layout) => {
+                const isSelected = layout.id === selectedLayout.id;
+                return (
+                  <button
+                    key={layout.id}
+                    type="button"
+                    onClick={() => onSelectLayout(layout)}
+                    className={`relative rounded-2xl border p-3 text-left transition-all ${
+                      isSelected
+                        ? 'border-ink bg-ink text-cream shadow-card'
+                        : 'border-stone-200 bg-white text-ink hover:border-stone-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      {/* Mini visual layout icon */}
+                      <div
+                        className={`grid gap-0.5 rounded p-1 ${
+                          isSelected ? 'bg-white/15' : 'bg-sand'
+                        }`}
+                        style={{
+                          gridTemplateColumns: `repeat(${layout.cols}, minmax(0, 1fr))`,
+                        }}
+                      >
+                        {Array.from({ length: layout.shots }).map((_, idx) => (
+                          <span
+                            key={idx}
+                            className={`block rounded-[2px] ${
+                              layout.cols === 1 && layout.shots === 4
+                                ? 'h-1.5 w-3.5'
+                                : layout.cols === 2
+                                ? 'h-2.5 w-2.5'
+                                : 'h-2.5 w-4'
+                            } ${isSelected ? 'bg-cream' : 'bg-ink/70'}`}
+                          />
+                        ))}
+                      </div>
+                      {isSelected && <Check className="h-4 w-4 text-cream" />}
+                    </div>
+                    <p className="mt-2.5 text-xs font-bold sm:text-sm">{layout.name}</p>
+                    <p className={`text-[11px] ${isSelected ? 'text-stone-300' : 'text-muted'}`}>
+                      {layout.subtitle}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Main CTAs */}
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <button
+              type="button"
+              onClick={() => onStartMode('camera')}
+              className="flex flex-1 items-center justify-center gap-2.5 rounded-2xl bg-ink px-6 py-4 text-sm font-bold text-cream shadow-studio transition hover:bg-stone-800 active:scale-[0.98]"
+            >
+              <Camera className="h-5 w-5" />
+              <span>Chụp bằng Camera</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onStartMode('upload')}
+              className="flex flex-1 items-center justify-center gap-2.5 rounded-2xl border-2 border-ink bg-white px-6 py-4 text-sm font-bold text-ink shadow-card transition hover:bg-sand/50 active:scale-[0.98]"
+            >
+              <ImagePlus className="h-5 w-5" />
+              <span>Ghép ảnh có sẵn</span>
+            </button>
+          </div>
+
+          <div className="mt-3 flex items-center justify-center sm:justify-start">
+            <button
+              type="button"
+              onClick={onQuickDemo}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted underline decoration-stone-300 underline-offset-4 transition hover:text-ink"
+            >
+              <Wand2 className="h-3.5 w-3.5" />
+              <span>Muốn xem thử Frame trước? Bấm dùng 4 ảnh mẫu ngay</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Visual Showcase */}
+        <div className="relative flex items-center justify-center py-4 lg:col-span-5">
+          <div className="absolute inset-0 -z-10 mx-auto my-auto h-64 w-64 rounded-full bg-blush/80 blur-3xl" />
+          <div className="flex items-center justify-center gap-4">
+            <PreviewStripCard
+              bg="linear-gradient(160deg, #991B1B 0%, #6B141A 100%)"
+              border="rgba(247,231,206,0.5)"
+              title="Merry Christmas"
+              dateText="2026.12.24 · hynmsnap"
+              emojis={['🎄', '✌️', '❄️']}
+              className="animate-float-slow text-amber-50"
+            />
+            <PreviewStripCard
+              bg="#FBF8F3"
+              border="#E7E0D6"
+              title="today is a good day"
+              dateText="2026.12.06 · hynmsnap"
+              emojis={['🧸', '🫶', '🍓']}
+              className="animate-float-slow-alt mt-8 text-ink"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Feature Highlights */}
+      <section className="mt-12 grid gap-3 sm:grid-cols-3">
+        <div className="rounded-2xl border border-stone-200/80 bg-white p-4 shadow-card">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-red-50 text-xmas">
+            <Sparkles className="h-4 w-4" />
+          </div>
+          <h3 className="mt-3 text-sm font-bold text-ink">24 Frame Mode Giới Trẻ</h3>
+          <p className="mt-1 text-xs leading-relaxed text-muted">
+            Spotify Music, Digicam REC, Toploader Kpop, Da Báo Hồng, Coquette Ren Nơ, Windows 98, Máy Gameboy, Noel &amp; Tết 2027.
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-stone-200/80 bg-white p-4 shadow-card">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+            <Film className="h-4 w-4" />
+          </div>
+          <h3 className="mt-3 text-sm font-bold text-ink">Xuất Video Recap động</h3>
+          <p className="mt-1 text-xs leading-relaxed text-muted">
+            Tự động ghi lại khoảnh khắc tạo dáng khi chụp camera để xuất video 4 ô chuyển động cực cuốn cho TikTok &amp; Story.
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-stone-200/80 bg-white p-4 shadow-card">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+            <Camera className="h-4 w-4" />
+          </div>
+          <h3 className="mt-3 text-sm font-bold text-ink">Riêng tư tuyệt đối</h3>
+          <p className="mt-1 text-xs leading-relaxed text-muted">
+            Ảnh xử lý 100% ngay trên máy bạn, không gửi lên máy chủ nào. Nhanh, mượt, không lo lộ ảnh cá nhân.
+          </p>
+        </div>
+      </section>
+
+      {/* Creator Social Footer */}
+      <footer className="mt-10 border-t border-stone-200/80 pt-6 text-center">
+        <p className="text-xs font-semibold text-ink">
+          Theo dõi &amp; đặt làm Frame riêng tại <span className="font-serif italic">hynmsnap</span>
+        </p>
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+          {MONETIZATION_CONFIG.customFrame.channels.map((ch) => (
+            <a
+              key={ch.id}
+              href={ch.url}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-ink shadow-sm transition hover:border-ink hover:bg-sand/50"
+            >
+              {ch.shortLabel}
+            </a>
+          ))}
+        </div>
+      </footer>
+    </main>
+  );
+}

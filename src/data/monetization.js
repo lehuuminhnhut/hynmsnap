@@ -7,9 +7,7 @@ export const MONETIZATION_CONFIG = {
     price: 10000,
     priceLabel: '10.000đ',
     transferNote: 'VIP HYNMSNAP',
-    // 👉 THAY LINK NÀY BẰNG LINK SHOPEE AFFILIATE CỦA BẠN (vd: https://s.shopee.vn/xxxxxx)
-    // Mỗi khi khách bấm mở VIP miễn phí 24h, họ mở Shopee qua link này và bạn ăn hoa hồng 7 ngày!
-    shopeeUnlockUrl: 'https://shopee.vn/flash_sale',
+    shopeeUnlockUrl: 'https://s.shopee.vn/1Lht9dxamT',
     zaloSupportUrl: 'https://zalo.me/0886471134',
     zaloPhone: '0886471134',
   },
@@ -69,34 +67,25 @@ export const MONETIZATION_CONFIG = {
     ],
   },
 
-  // 4. Thẻ gợi ý phụ kiện chụp ảnh (Affiliate Shopee / TikTok Shop)
+  // 4. Thẻ gợi ý phụ kiện chụp ảnh (Affiliate Shopee)
   affiliates: [
+    {
+      id: 'shopee-hot',
+      badge: 'Deal Hot',
+      name: 'Săn Deal Shopee siêu hời hôm nay',
+      price: 'Giảm sâu',
+      note: 'Mở Shopee qua link này để ủng hộ hynmsnap nha',
+      emoji: '🛍️',
+      url: 'https://s.shopee.vn/1Lht9dxamT',
+    },
     {
       id: 'light',
       badge: 'Best-seller',
-      name: 'Đèn trợ sáng mini kẹp điện thoại',
-      price: '39.000đ',
-      note: 'Chụp ban đêm sáng mịn như ngoài tiệm',
+      name: 'Đèn trợ sáng & phụ kiện chụp Photobooth',
+      price: 'Từ 19k',
+      note: 'Chụp ban đêm sáng mịn như ngoài tiệm Hàn',
       emoji: '💡',
-      url: 'https://shopee.vn/search?keyword=den%20tro%20sang%20kep%20dien%20thoai',
-    },
-    {
-      id: 'headband',
-      badge: 'Trend Noel',
-      name: 'Bờm tuần lộc & phụ kiện chụp Noel',
-      price: '19.000đ',
-      note: 'Đạo cụ sống ảo cực hợp Frame Noel',
-      emoji: '🦌',
-      url: 'https://shopee.vn/search?keyword=bom%20noel%20tuan%20loc',
-    },
-    {
-      id: 'tripod',
-      badge: 'Tiện lợi',
-      name: 'Tripod mini có remote chụp từ xa',
-      price: '55.000đ',
-      note: 'Tự tạo dáng cả nhóm không cần cầm máy',
-      emoji: '📸',
-      url: 'https://shopee.vn/search?keyword=tripod%20mini%20remote%20bluetooth',
+      url: 'https://s.shopee.vn/1Lht9dxamT',
     },
   ],
 };

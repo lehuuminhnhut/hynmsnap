@@ -198,7 +198,7 @@ export default function StudioEditor({
           <p className="mt-2.5 text-center text-[11px] text-muted">
             {stickers.length > 0
               ? 'Chạm giữ vào sticker để kéo · Lướt vùng khác để cuộn trang'
-              : 'Lướt xuống để chọn 24 Frame, bật Làm đẹp mịn da & dán sticker'}
+              : 'Lướt xuống để chọn 32 Frame, bật Làm đẹp mịn da & dán sticker'}
           </p>
         </div>
 

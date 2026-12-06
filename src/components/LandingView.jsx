@@ -172,9 +172,9 @@ export default function LandingView({ selectedLayout, onSelectLayout, onStartMod
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-red-50 text-xmas">
             <Sparkles className="h-4 w-4" />
           </div>
-          <h3 className="mt-3 text-sm font-bold text-ink">24 Frame Mode Giới Trẻ</h3>
+          <h3 className="mt-3 text-sm font-bold text-ink">32 Frame Mode Giới Trẻ</h3>
           <p className="mt-1 text-xs leading-relaxed text-muted">
-            Spotify Music, Digicam REC, Toploader Kpop, Da Báo Hồng, Coquette Ren Nơ, Windows 98, Máy Gameboy, Noel &amp; Tết 2027.
+            TikTok FYP, Spotify, Apple Music, Digicam REC, Vé Máy Bay Seoul, Mèo Con, Cyber Angel, Noel &amp; Tết 2027.
           </p>
         </div>
 

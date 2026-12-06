@@ -1,7 +1,7 @@
 const STORAGE_KEY = 'hynmsnap_vip_v1';
 const HASH_SALT = 'HYNMSNAP_SALT_2026:';
 
-// 6 mẫu Frame hot nhất thuộc gói VIP (18 mẫu còn lại vẫn Miễn phí 100%)
+// 8 mẫu Frame hot nhất thuộc gói VIP (24 mẫu còn lại Miễn phí 100%)
 export const VIP_FRAME_IDS = new Set([
   'spotify-player',
   'digicam-rec',
@@ -9,6 +9,8 @@ export const VIP_FRAME_IDS = new Set([
   'noel-candycane',
   'leopard-pink',
   'win98-retro',
+  'apple-music-glass',
+  'cyber-angel',
 ]);
 
 // Danh sách mã băm (obfuscated) cho các Mã mở khóa VIP Vĩnh Viễn

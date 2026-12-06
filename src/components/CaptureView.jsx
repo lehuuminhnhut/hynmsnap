@@ -11,8 +11,13 @@ import {
   AlertTriangle,
   Wand2,
   RefreshCw,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { FILTERS } from '../data/presets';
+import { playCountdownBeep, playShutterSound, unlockAudio } from '../utils/soundEffects';
+
+const TIMER_OPTIONS = [0, 3, 5];
 
 export default function CaptureView({
   mode,
@@ -36,6 +41,7 @@ export default function CaptureView({
   const [facingMode, setFacingMode] = useState('user');
   const [mirrored, setMirrored] = useState(true);
   const [fillLight, setFillLight] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
   const [timerSec, setTimerSec] = useState(3);
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState('');
@@ -135,28 +141,32 @@ export default function CaptureView({
 
   async function captureSingleSlot(slotIdx) {
     const burst = [];
-    // Capture smooth lightweight motion burst during countdown for sequential Video Recap
-    const captureBurstInterval = setInterval(() => {
-      const mini = grabVideoFrame(0.58, 360);
-      if (mini) {
-        burst.push(mini);
-        if (burst.length > 16) burst.shift();
-      }
-    }, 150);
 
-    for (let s = timerSec; s >= 1; s--) {
-      if (!isShootingRef.current) {
-        clearInterval(captureBurstInterval);
-        return false;
+    if (timerSec > 0) {
+      const captureBurstInterval = setInterval(() => {
+        const mini = grabVideoFrame(0.58, 360);
+        if (mini) {
+          burst.push(mini);
+          if (burst.length > 16) burst.shift();
+        }
+      }, 150);
+
+      for (let s = timerSec; s >= 1; s--) {
+        if (!isShootingRef.current) {
+          clearInterval(captureBurstInterval);
+          return false;
+        }
+        setCountdown(s);
+        if (soundEnabled) playCountdownBeep(s);
+        await new Promise((r) => setTimeout(r, 950));
       }
-      setCountdown(s);
-      await new Promise((r) => setTimeout(r, 950));
+
+      clearInterval(captureBurstInterval);
+      setCountdown(null);
     }
 
-    clearInterval(captureBurstInterval);
-    setCountdown(null);
-
-    // Shutter flash feedback
+    // Shutter sound "TÁCH!" + white flash feedback
+    if (soundEnabled) playShutterSound();
     setFlashActive(true);
     const finalSnap = grabVideoFrame(0.9, 960);
     if (finalSnap) {
@@ -168,26 +178,42 @@ export default function CaptureView({
       });
       setMotionFrames((prev) => {
         const next = [...prev];
-        next[slotIdx] = burst;
+        next[slotIdx] = burst.length >= 2 ? burst : null;
         return next;
       });
     }
 
-    await new Promise((r) => setTimeout(r, 180));
+    await new Promise((r) => setTimeout(r, 170));
     setFlashActive(false);
     return true;
   }
 
   async function handleStartAutoShoot() {
     if (!cameraReady || isShooting) return;
+    unlockAudio();
     isShootingRef.current = true;
     setIsShooting(true);
 
-    // Find empty slots first; if all filled, reshoot all
     const emptyIndices = [];
     for (let i = 0; i < totalShots; i++) {
       if (!photos[i]) emptyIndices.push(i);
     }
+
+    // Chế độ 0s: bấm nút là chụp ngay 1 tấm vào ô trống tiếp theo ("TÁCH!" tức thì!)
+    if (timerSec === 0) {
+      let nextSlot = emptyIndices[0];
+      if (nextSlot === undefined) {
+        setPhotos(Array(totalShots).fill(null));
+        setMotionFrames(Array(totalShots).fill(null));
+        nextSlot = 0;
+      }
+      await captureSingleSlot(nextSlot);
+      isShootingRef.current = false;
+      setIsShooting(false);
+      return;
+    }
+
+    // Chế độ 3s / 5s: chụp tự động liên tiếp tất cả các ô còn trống
     const targetIndices = emptyIndices.length > 0 ? emptyIndices : Array.from({ length: totalShots }, (_, i) => i);
 
     if (emptyIndices.length === 0) {
@@ -206,6 +232,11 @@ export default function CaptureView({
     isShootingRef.current = false;
     setIsShooting(false);
     setCountdown(null);
+  }
+
+  function cycleTimer() {
+    const nextIdx = (TIMER_OPTIONS.indexOf(timerSec) + 1) % TIMER_OPTIONS.length;
+    setTimerSec(TIMER_OPTIONS[nextIdx]);
   }
 
   function handleCancelShoot() {
@@ -374,6 +405,19 @@ export default function CaptureView({
                     <div className="absolute right-3 top-3 flex items-center gap-1.5">
                       <button
                         type="button"
+                        onClick={() => {
+                          unlockAudio();
+                          setSoundEnabled((v) => !v);
+                        }}
+                        title={soundEnabled ? 'Tắt tiếng tách chụp ảnh' : 'Bật tiếng tách chụp ảnh'}
+                        className={`flex h-9 w-9 items-center justify-center rounded-full backdrop-blur-md transition ${
+                          soundEnabled ? 'bg-black/45 text-white hover:bg-black/65' : 'bg-rose-500/80 text-white'
+                        }`}
+                      >
+                        {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => setFillLight((v) => !v)}
                         title="Đèn trợ sáng màn hình"
                         className={`flex h-9 w-9 items-center justify-center rounded-full backdrop-blur-md transition ${
@@ -421,11 +465,15 @@ export default function CaptureView({
                   <button
                     type="button"
                     disabled={isShooting}
-                    onClick={() => setTimerSec((t) => (t === 3 ? 5 : 3))}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/20 disabled:opacity-40"
+                    onClick={cycleTimer}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold transition disabled:opacity-40 ${
+                      timerSec === 0
+                        ? 'bg-amber-400 text-ink hover:bg-amber-300'
+                        : 'bg-white/10 text-white hover:bg-white/20'
+                    }`}
                   >
                     <Timer className="h-3.5 w-3.5" />
-                    <span>{timerSec} giây</span>
+                    <span>{timerSec === 0 ? '0s · Chụp ngay' : `${timerSec} giây`}</span>
                   </button>
 
                   {isShooting ? (

@@ -1023,6 +1023,247 @@ function drawFrameBackground(ctx, frame, width, height, slots) {
       break;
     }
 
+    case 'tiktok-fyp': {
+      const grad = ctx.createLinearGradient(0, 0, width, height);
+      grad.addColorStop(0, '#09090B');
+      grad.addColorStop(0.5, '#120D16');
+      grad.addColorStop(1, '#08171B');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+
+      // TikTok cyan & rose dual neon rim accents
+      ctx.strokeStyle = 'rgba(37, 244, 238, 0.5)';
+      ctx.lineWidth = 2;
+      roundedRectPath(ctx, 12, 12, width - 24, height - 24, 16);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(254, 44, 85, 0.5)';
+      roundedRectPath(ctx, 16, 16, width - 32, height - 32, 14);
+      ctx.stroke();
+
+      // Top "Đang follow | Dành cho bạn" TikTok header
+      ctx.font = '700 13px "Be Vietnam Pro", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.fillText('Đang follow', width / 2 - 58, 36);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText('Dành cho bạn', width / 2 + 44, 36);
+      ctx.fillRect(width / 2 + 24, 43, 40, 2.5);
+      break;
+    }
+
+    case 'apple-music-glass': {
+      const grad = ctx.createLinearGradient(0, 0, width, height);
+      grad.addColorStop(0, '#E11D48');
+      grad.addColorStop(0.45, '#7E22CE');
+      grad.addColorStop(1, '#1E1B4B');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Dreamy glass aurora circles
+      const g1 = ctx.createRadialGradient(width * 0.8, height * 0.2, 10, width * 0.8, height * 0.2, 220);
+      g1.addColorStop(0, 'rgba(251, 113, 133, 0.55)');
+      g1.addColorStop(1, 'rgba(251, 113, 133, 0)');
+      ctx.fillStyle = g1;
+      ctx.fillRect(0, 0, width, height);
+
+      // Frosted glass card backdrop
+      roundedRectPath(ctx, 18, 18, width - 36, height - 36, 22);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.font = '700 12px "Be Vietnam Pro", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(' MUSIC  ·  LOSSLESS', width / 2, 40);
+      break;
+    }
+
+    case 'cyber-angel': {
+      const grad = ctx.createLinearGradient(0, 0, width, height);
+      grad.addColorStop(0, '#E0F2FE');
+      grad.addColorStop(0.45, '#F8FAFC');
+      grad.addColorStop(1, '#C7D2FE');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Metallic chrome halo ellipse at top
+      ctx.strokeStyle = '#60A5FA';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(width / 2, 34, 86, 12, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Chrome diagonal metallic sheen
+      ctx.save();
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = '#FFFFFF';
+      for (let i = -height; i < width + height; i += 110) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i + 26, 0);
+        ctx.lineTo(i - height + 26, height);
+        ctx.lineTo(i - height, height);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      [
+        [32, 36, 12],
+        [width - 32, 36, 12],
+        [24, height * 0.5, 10],
+        [width - 24, height * 0.5, 10],
+        [44, height - 42, 13],
+        [width - 44, height - 42, 13],
+      ].forEach(([sx, sy, sr]) => drawFourPointStar(ctx, sx, sy, sr, sr * 0.22, '#3B82F6'));
+      break;
+    }
+
+    case 'graffiti-street': {
+      ctx.fillStyle = '#18181B';
+      ctx.fillRect(0, 0, width, height);
+
+      // Caution hazard tape stripes at top & bottom!
+      const stripH = 18;
+      ctx.fillStyle = '#FACC15';
+      ctx.fillRect(0, 0, width, stripH);
+      ctx.fillRect(0, height - stripH, width, stripH);
+      ctx.fillStyle = '#18181B';
+      for (let x = -20; x < width + 20; x += 28) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x + 14, 0);
+        ctx.lineTo(x + 4, stripH);
+        ctx.lineTo(x - 10, stripH);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(x, height - stripH);
+        ctx.lineTo(x + 14, height - stripH);
+        ctx.lineTo(x + 4, height);
+        ctx.lineTo(x - 10, height);
+        ctx.fill();
+      }
+
+      // Neon lime & orange spray splatters
+      const splats = [
+        [28, 90, 22, 'rgba(163, 230, 53, 0.35)'],
+        [width - 26, height * 0.35, 26, 'rgba(251, 146, 60, 0.32)'],
+        [24, height * 0.72, 24, 'rgba(251, 146, 60, 0.3)'],
+        [width - 30, height - 90, 28, 'rgba(163, 230, 53, 0.34)'],
+      ];
+      splats.forEach(([sx, sy, sr, col]) => {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      break;
+    }
+
+    case 'cherry-coquette': {
+      ctx.fillStyle = '#FFF7F7';
+      ctx.fillRect(0, 0, width, height);
+
+      // Delicate red micro-plaid lines
+      ctx.strokeStyle = 'rgba(252, 165, 165, 0.38)';
+      ctx.lineWidth = 2;
+      for (let x = 22; x < width; x += 44) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+      }
+      for (let y = 22; y < height; y += 44) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = '#FCA5A5';
+      ctx.lineWidth = 2.5;
+      roundedRectPath(ctx, 16, 16, width - 32, height - 32, 20);
+      ctx.stroke();
+      break;
+    }
+
+    case 'cat-paw-cute': {
+      const grad = ctx.createLinearGradient(0, 0, 0, height);
+      grad.addColorStop(0, '#FFF7ED');
+      grad.addColorStop(1, '#FFEDD5');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Cute subtle paw prints along margins
+      ctx.font = '18px serif';
+      ctx.globalAlpha = 0.6;
+      [
+        [26, 40],
+        [width - 42, 42],
+        [20, height * 0.45],
+        [width - 36, height * 0.58],
+        [32, height - 42],
+        [width - 48, height - 42],
+      ].forEach(([px, py]) => ctx.fillText('🐾', px, py));
+      ctx.globalAlpha = 1;
+      break;
+    }
+
+    case 'polaroid-sunset': {
+      const grad = ctx.createLinearGradient(0, 0, 0, height);
+      grad.addColorStop(0, '#FB923C');
+      grad.addColorStop(0.45, '#F472B6');
+      grad.addColorStop(0.85, '#818CF8');
+      grad.addColorStop(1, '#4F46E5');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Glowing golden sun disc near top
+      const sun = ctx.createRadialGradient(width / 2, 46, 6, width / 2, 46, 90);
+      sun.addColorStop(0, 'rgba(254, 240, 138, 0.9)');
+      sun.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.fillStyle = sun;
+      ctx.fillRect(0, 0, width, 150);
+
+      for (let i = 0; i < 18; i++) {
+        const px = ((i * 89 + 17) % (width - 20)) + 10;
+        const py = ((i * 131 + 29) % (height - 20)) + 10;
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.beginPath();
+        ctx.arc(px, py, (i % 2) + 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+
+    case 'boarding-pass': {
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fillRect(0, 0, width, height);
+
+      // Airline blue top header bar
+      ctx.fillStyle = '#0284C7';
+      ctx.fillRect(0, 0, width, 54);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 15px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('✈ HYNMSNAP AIRLINES', 32, 33);
+      ctx.textAlign = 'right';
+      ctx.font = '700 12px "JetBrains Mono", monospace';
+      ctx.fillText('BOARDING PASS', width - 32, 33);
+
+      // Ticket stub notches on left & right above footer
+      ctx.fillStyle = '#E2E8F0';
+      ctx.beginPath();
+      ctx.arc(0, height - 122, 14, 0, Math.PI * 2);
+      ctx.arc(width, height - 122, 14, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
     default: {
       ctx.fillStyle = frame.bgColor;
       ctx.fillRect(0, 0, width, height);
@@ -1292,6 +1533,126 @@ function drawFrameForegroundDecor(ctx, frame, width, height, slots) {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('♥', last.x + last.width - 14, last.y + last.height - 7);
+      }
+      break;
+    }
+
+    case 'tiktok-fyp': {
+      // Iconic TikTok right-rail floating action stack on bottom-right photo!
+      const last = slots[slots.length - 1];
+      if (last) {
+        const rx = last.x + last.width - 26;
+        const baseY = last.y + last.height - 108;
+        const items = [
+          ['♥', '1.2M', '#FE2C55'],
+          ['💬', '12K', '#FFFFFF'],
+          ['🔖', '88K', '#FACC15'],
+        ];
+        items.forEach(([ic, lbl, col], idx) => {
+          const iy = baseY + idx * 36;
+          ctx.fillStyle = 'rgba(0,0,0,0.45)';
+          ctx.beginPath();
+          ctx.arc(rx, iy, 14, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = col;
+          ctx.font = '16px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(ic, rx, iy);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '700 9px "Be Vietnam Pro", sans-serif';
+          ctx.fillText(lbl, rx, iy + 18);
+        });
+      }
+      break;
+    }
+
+    case 'cyber-angel': {
+      if (slots[0]) {
+        drawPillBadge(ctx, width / 2, slots[0].y - 6, '🪽 ANGEL MODE 🪽', '#2563EB', '#FFFFFF', '#FFFFFF', 0);
+      }
+      slots.forEach((slot, idx) => {
+        drawFourPointStar(
+          ctx,
+          idx % 2 === 0 ? slot.x + 8 : slot.x + slot.width - 8,
+          slot.y + slot.height - 8,
+          15,
+          3.8,
+          '#FFFFFF'
+        );
+      });
+      break;
+    }
+
+    case 'graffiti-street': {
+      if (slots[0]) {
+        drawPillBadge(ctx, slots[0].x + 68, slots[0].y + 2, 'CAUTION · SLAY', '#FACC15', '#18181B', '#18181B', -0.06);
+      }
+      if (slots[slots.length - 1]) {
+        const last = slots[slots.length - 1];
+        drawPillBadge(ctx, last.x + last.width - 52, last.y + last.height - 2, '🔥 100% FIRE', '#A3E635', '#18181B', '#18181B', 0.06);
+      }
+      break;
+    }
+
+    case 'cherry-coquette': {
+      slots.forEach((slot, idx) => {
+        drawBow(ctx, idx % 2 === 0 ? slot.x + 14 : slot.x + slot.width - 14, slot.y + 4, 15, '#DC2626', '#FFFFFF');
+        ctx.font = '20px serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🍒', idx % 2 === 0 ? slot.x + slot.width - 12 : slot.x + 12, slot.y + slot.height - 10);
+      });
+      break;
+    }
+
+    case 'cat-paw-cute': {
+      // Cute drawn cat ears popping up on top of the first photo!
+      if (slots[0]) {
+        const s0 = slots[0];
+        const drawEar = (ex, flip) => {
+          ctx.save();
+          ctx.translate(ex, s0.y + 4);
+          ctx.fillStyle = '#FB923C';
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(-22, 0);
+          ctx.lineTo(flip * -6, -30);
+          ctx.lineTo(22, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Inner pink ear
+          ctx.fillStyle = '#FBCFE8';
+          ctx.beginPath();
+          ctx.moveTo(-11, -2);
+          ctx.lineTo(flip * -4, -18);
+          ctx.lineTo(11, -2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        };
+        drawEar(s0.x + 48, 1);
+        drawEar(s0.x + s0.width - 48, -1);
+      }
+      if (slots[slots.length - 1]) {
+        const last = slots[slots.length - 1];
+        drawPillBadge(ctx, last.x + last.width - 46, last.y + last.height - 2, 'MEOW ♡', '#FB923C', '#FFFFFF', '#FFFFFF', 0.07);
+      }
+      break;
+    }
+
+    case 'polaroid-sunset': {
+      if (slots[0]) {
+        drawPillBadge(ctx, width / 2, slots[0].y - 8, '🌅 GOLDEN HOUR', '#FFF7ED', '#C2410C', '#FED7AA', 0);
+      }
+      break;
+    }
+
+    case 'boarding-pass': {
+      if (slots[0]) {
+        drawPillBadge(ctx, slots[0].x + slots[0].width - 48, slots[0].y + 2, 'GATE 26', '#0284C7', '#FFFFFF', '#FFFFFF', 0.05);
       }
       break;
     }
@@ -1566,6 +1927,100 @@ function drawFooter(ctx, frame, width, height, caption, showDate, captionFont, h
     ctx.font = '700 11px "JetBrains Mono", monospace';
     const gbSub = hideWatermark ? (showDate ? dateStr : '') : showDate ? `${dateStr} · ${BRAND_NAME}` : BRAND_NAME;
     if (gbSub) ctx.fillText(gbSub, width / 2, midY + 18);
+    ctx.restore();
+    return;
+  }
+
+  if (frame.pattern === 'tiktok-fyp') {
+    const padX = 46;
+    const topY = height - 108;
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '800 17px "Be Vietnam Pro", sans-serif';
+    ctx.fillText(text || '@lehuuminhnhut · lên xu hướng ✨', padX, topY, width - padX * 2 - 58);
+
+    ctx.fillStyle = '#25F4EE';
+    ctx.font = '600 12px "JetBrains Mono", monospace';
+    ctx.fillText(showDate ? `♫ Âm thanh gốc - ${BRAND_NAME} · ${dateStr}` : `♫ Âm thanh gốc - ${BRAND_NAME}`, padX, topY + 26, width - padX * 2 - 58);
+
+    // Spinning vinyl disc icon on bottom-right
+    const vx = width - padX - 18;
+    const vy = topY + 16;
+    ctx.fillStyle = '#27272A';
+    ctx.beginPath();
+    ctx.arc(vx, vy, 20, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#FE2C55';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.fillStyle = '#25F4EE';
+    ctx.beginPath();
+    ctx.arc(vx, vy, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
+
+  if (frame.pattern === 'apple-music-glass') {
+    const padX = 48;
+    const topY = height - 116;
+
+    // Frosted glass pill bar
+    roundedRectPath(ctx, padX - 12, topY - 22, width - (padX - 12) * 2, 100, 18);
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    ctx.fill();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '800 18px "Be Vietnam Pro", sans-serif';
+    ctx.fillText(text || 'Favorite Song With You', padX, topY + 4, width - padX * 2 - 44);
+    ctx.fillStyle = '#FBCFE8';
+    ctx.font = '600 12px "JetBrains Mono", monospace';
+    ctx.fillText(showDate ? `${BRAND_NAME} · ${dateStr}` : `${BRAND_NAME} · Lossless`, padX, topY + 24);
+
+    // Mini animated-style equalizer bars on right
+    const eqX = width - padX - 24;
+    [10, 18, 13, 20].forEach((bh, i) => {
+      ctx.fillStyle = '#FB7185';
+      roundedRectPath(ctx, eqX + i * 7, topY + 24 - bh, 4, bh, 2);
+      ctx.fill();
+    });
+
+    // Sleek glowing progress bar
+    const barY = topY + 46;
+    const barW = width - padX * 2;
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    roundedRectPath(ctx, padX, barY, barW, 5, 3);
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    roundedRectPath(ctx, padX, barY, barW * 0.64, 5, 3);
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
+
+  if (frame.pattern === 'boarding-pass') {
+    const topY = height - 122;
+    ctx.strokeStyle = '#94A3B8';
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    ctx.moveTo(22, topY);
+    ctx.lineTo(width - 22, topY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#0F172A';
+    ctx.font = '800 18px "JetBrains Mono", monospace';
+    ctx.fillText(text || 'SGN ✈ ICN · SEAT 04A', width / 2, topY + 30, width - 80);
+
+    ctx.fillStyle = '#0284C7';
+    ctx.font = '700 11px "JetBrains Mono", monospace';
+    ctx.fillText(showDate ? `DATE ${dateStr} · PASSENGER · ${BRAND_NAME}` : `BOARDING PASS · ${BRAND_NAME}`, width / 2, topY + 52);
+
+    drawBarcode(ctx, width / 2, topY + 66, 26, '#0F172A');
     ctx.restore();
     return;
   }

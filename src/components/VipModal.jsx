@@ -76,7 +76,7 @@ export default function VipModal({ open, onClose, vipStatus, onVipUpdated }) {
                 ? 'Bạn đã mở khóa VIP VĨNH VIỄN 👑'
                 : vipStatus.mode === 'trial24h'
                 ? `Đang dùng VIP 24h (còn ~${vipStatus.remainingHours} giờ)`
-                : 'Mở khóa toàn bộ 6 mẫu Frame VIP HOT nhất'}
+                : 'Mở khóa toàn bộ 8 mẫu Frame VIP HOT nhất (32 Frame)'}
             </p>
           </div>
         </div>
@@ -85,7 +85,7 @@ export default function VipModal({ open, onClose, vipStatus, onVipUpdated }) {
         <div className="mt-3.5 rounded-2xl bg-cream p-3 text-xs text-ink">
           <div className="flex flex-wrap gap-1.5">
             <span className="rounded-full bg-white px-2.5 py-1 font-semibold shadow-sm ring-1 ring-stone-200/80">
-              🎵 Spotify Music
+              🎵 Spotify &amp; Apple Music
             </span>
             <span className="rounded-full bg-white px-2.5 py-1 font-semibold shadow-sm ring-1 ring-stone-200/80">
               📹 Digicam REC
@@ -94,10 +94,10 @@ export default function VipModal({ open, onClose, vipStatus, onVipUpdated }) {
               💎 Toploader Kpop
             </span>
             <span className="rounded-full bg-white px-2.5 py-1 font-semibold shadow-sm ring-1 ring-stone-200/80">
-              🍬 Noel Kẹo Gậy
+              🪽 Cyber Angel · 🐆 Da Báo
             </span>
             <span className="rounded-full bg-white px-2.5 py-1 font-semibold shadow-sm ring-1 ring-stone-200/80">
-              🐆 Da Báo · 💻 Win98
+              🍬 Noel · 💻 Win98
             </span>
           </div>
         </div>

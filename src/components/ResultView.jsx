@@ -307,55 +307,62 @@ export default function ResultView({
             <h2 className="mt-2.5 text-lg font-extrabold text-ink">Lưu ảnh &amp; khoe lên Story thôi!</h2>
 
             <div className="mt-4 space-y-2.5">
-              <button
-                type="button"
-                disabled={preparingDownload}
-                onClick={handleDownloadPhoto}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-ink px-5 py-3.5 text-sm font-bold text-cream shadow-sm transition hover:bg-stone-800 active:scale-[0.99] disabled:opacity-60"
-              >
-                {preparingDownload ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Đang chuẩn bị tải về máy...</span>
-                  </>
-                ) : (
-                  <>
-                    <Download className="h-4 w-4" />
-                    <span>Tải Ảnh PNG chất lượng cao</span>
-                  </>
-                )}
-              </button>
+              {browserEnv.isInApp ? (
+                <>
+                  {browserEnv.isAndroid && onOpenChromeWithPhoto ? (
+                    <button
+                      type="button"
+                      disabled={openingChrome}
+                      onClick={onOpenChromeWithPhoto}
+                      className="flex w-full items-center justify-center gap-2 rounded-2xl bg-ink px-5 py-3.5 text-sm font-bold text-cream shadow-sm transition hover:bg-stone-800 active:scale-[0.99] disabled:opacity-60"
+                    >
+                      {openingChrome ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <span>Đang mang ảnh sang Chrome...</span>
+                        </>
+                      ) : (
+                        <>
+                          <ExternalLink className="h-4 w-4" />
+                          <span>Mở sang Chrome để tải ảnh về máy</span>
+                        </>
+                      )}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleCopyHandoffUrl}
+                      className="flex w-full items-center justify-center gap-2 rounded-2xl bg-ink px-5 py-3.5 text-sm font-bold text-cream shadow-sm transition hover:bg-stone-800 active:scale-[0.99]"
+                    >
+                      {copiedLink ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+                      <span>
+                        {copiedLink ? 'Đã copy link ảnh — dán vào Safari để tải!' : 'Copy link ảnh để mở & tải trên Safari'}
+                      </span>
+                    </button>
+                  )}
 
-              {/* Extra seamless Messenger / Zalo handoff button that KEEPS the exact photo! */}
-              {browserEnv.isInApp && browserEnv.isAndroid && onOpenChromeWithPhoto && (
+                  <button
+                    type="button"
+                    onClick={() => setShowInAppSaveModal(true)}
+                    className="flex w-full items-center justify-center gap-2 rounded-2xl border border-stone-200 bg-cream/80 px-5 py-3 text-xs font-bold text-ink transition hover:bg-sand/60"
+                  >
+                    <ImageIcon className="h-4 w-4" />
+                    <span>Xem ảnh sạch toàn màn hình (chụp màn hình)</span>
+                  </button>
+                </>
+              ) : (
                 <button
                   type="button"
-                  disabled={openingChrome}
-                  onClick={onOpenChromeWithPhoto}
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-3 text-xs font-bold text-amber-950 transition hover:bg-amber-100 disabled:opacity-60"
+                  disabled={preparingDownload}
+                  onClick={handleDownloadPhoto}
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-ink px-5 py-3.5 text-sm font-bold text-cream shadow-sm transition hover:bg-stone-800 active:scale-[0.99] disabled:opacity-60"
                 >
-                  {openingChrome ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ExternalLink className="h-3.5 w-3.5" />}
-                  <span>
-                    {openingChrome
-                      ? 'Đang mang ảnh sang Chrome...'
-                      : 'Mở sang Chrome (giữ nguyên ảnh này & tự tải)'}
-                  </span>
+                  <Download className="h-4 w-4" />
+                  <span>Tải Ảnh PNG chất lượng cao</span>
                 </button>
               )}
 
-              {directHttpsPhotoUrl && browserEnv.isInApp && (
-                <a
-                  href={directHttpsPhotoUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-stone-200 bg-cream/80 py-2.5 text-xs font-bold text-ink hover:bg-sand"
-                >
-                  <span>Mở ảnh gốc trực tiếp (nhấn giữ → Lưu ảnh)</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              )}
-
-              {hasSourcePhotos && (
+              {hasSourcePhotos && !browserEnv.isInApp && (
                 <button
                   type="button"
                   disabled={videoState.status === 'loading' || preparingVideoDownload}
@@ -366,11 +373,6 @@ export default function ResultView({
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
                       <span>Đang dựng Video Recap ({videoState.progress || 0}%)...</span>
-                    </>
-                  ) : preparingVideoDownload ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Đang chuẩn bị tải Video...</span>
                     </>
                   ) : videoState.status === 'ready' ? (
                     <>

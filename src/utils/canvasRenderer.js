@@ -1,4 +1,5 @@
 import { BRAND_NAME } from '../data/presets';
+import { getBeautifiedSource } from './beautyProcessor';
 
 const imageCache = new Map();
 
@@ -1302,24 +1303,6 @@ function drawFrameForegroundDecor(ctx, frame, width, height, slots) {
   ctx.restore();
 }
 
-function buildCombinedFilter(baseFilterCss, beauty) {
-  const parts = [];
-  if (baseFilterCss && baseFilterCss !== 'none') parts.push(baseFilterCss);
-
-  const whiten = (beauty?.whiten || 0) / 100;
-  const rosy = (beauty?.rosy || 0) / 100;
-
-  if (whiten > 0) {
-    parts.push(`brightness(${(1 + whiten * 0.16).toFixed(3)})`);
-    parts.push(`contrast(${(1 - whiten * 0.06).toFixed(3)})`);
-  }
-  if (rosy > 0) {
-    parts.push(`saturate(${(1 + rosy * 0.14).toFixed(3)})`);
-  }
-
-  return parts.length > 0 ? parts.join(' ') : 'none';
-}
-
 function drawCoverSource(
   ctx,
   source,
@@ -1338,8 +1321,12 @@ function drawCoverSource(
   roundedRectPath(ctx, x, y, w, h, radius);
   ctx.clip();
 
-  const srcW = source.videoWidth || source.naturalWidth || source.width;
-  const srcH = source.videoHeight || source.naturalHeight || source.height;
+  const dprScale = ctx.getTransform?.().a || 1;
+  const maxDim = Math.max(360, Math.min(960, Math.round(Math.max(w, h) * dprScale)));
+  const renderSource = beauty ? getBeautifiedSource(source, beauty, maxDim) : source;
+
+  const srcW = renderSource.videoWidth || renderSource.naturalWidth || renderSource.width;
+  const srcH = renderSource.videoHeight || renderSource.naturalHeight || renderSource.height;
 
   if (srcW && srcH) {
     const targetRatio = w / h;
@@ -1359,53 +1346,11 @@ function drawCoverSource(
     const dx = x + (w - drawW) / 2;
     const dy = y + (h - drawH) / 2;
 
-    const combinedFilter = buildCombinedFilter(filterCss, beauty);
-    if (combinedFilter !== 'none') {
-      ctx.filter = combinedFilter;
+    if (filterCss && filterCss !== 'none') {
+      ctx.filter = filterCss;
     }
-    ctx.drawImage(source, dx, dy, drawW, drawH);
-
-    // 1. Skin smoothing & Korean dreamy glow (soft-focus bloom blend)
-    const smooth = (beauty?.smooth || 0) / 100;
-    if (smooth > 0.01) {
-      ctx.save();
-      const blurPx = (2.5 + smooth * 4.5).toFixed(1);
-      ctx.filter =
-        combinedFilter !== 'none'
-          ? `${combinedFilter} blur(${blurPx}px) brightness(1.04)`
-          : `blur(${blurPx}px) brightness(1.04)`;
-      ctx.globalAlpha = smooth * 0.34;
-      ctx.globalCompositeOperation = 'screen';
-      ctx.drawImage(source, dx, dy, drawW, drawH);
-
-      // Gentle normal-mode smoothing veil to soften pores while preserving sharp details
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = smooth * 0.24;
-      ctx.drawImage(source, dx, dy, drawW, drawH);
-      ctx.restore();
-    }
-
+    ctx.drawImage(renderSource, dx, dy, drawW, drawH);
     ctx.filter = 'none';
-
-    // 2. Subtle rosy peach studio blush veil
-    const rosy = (beauty?.rosy || 0) / 100;
-    if (rosy > 0.01) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'soft-light';
-      ctx.fillStyle = `rgba(255, 168, 198, ${(rosy * 0.32).toFixed(3)})`;
-      ctx.fillRect(x, y, w, h);
-      ctx.restore();
-    }
-
-    // 3. Subtle cool-milk brighten lift when whitening is high
-    const whiten = (beauty?.whiten || 0) / 100;
-    if (whiten > 0.15) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'soft-light';
-      ctx.fillStyle = `rgba(255, 252, 255, ${((whiten - 0.15) * 0.2).toFixed(3)})`;
-      ctx.fillRect(x, y, w, h);
-      ctx.restore();
-    }
   } else {
     ctx.fillStyle = '#E7E5E4';
     ctx.fillRect(x, y, w, h);

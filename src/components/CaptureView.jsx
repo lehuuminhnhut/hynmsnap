@@ -37,6 +37,11 @@ export default function CaptureView({
   const fileInputRef = useRef(null);
   const replaceIndexRef = useRef(null);
   const isShootingRef = useRef(false);
+  const isFlashingRef = useRef(false);
+  const rollingBufferRef = useRef([]);
+  const bufferCanvasRef = useRef(null);
+  const mirroredRef = useRef(true);
+  const facingModeRef = useRef('user');
 
   const [facingMode, setFacingMode] = useState('user');
   const [mirrored, setMirrored] = useState(true);
@@ -48,6 +53,9 @@ export default function CaptureView({
   const [isShooting, setIsShooting] = useState(false);
   const [countdown, setCountdown] = useState(null);
   const [flashActive, setFlashActive] = useState(false);
+
+  mirroredRef.current = mirrored;
+  facingModeRef.current = facingMode;
 
   const totalShots = layout.shots;
   const filledCount = photos.filter(Boolean).length;
@@ -110,15 +118,42 @@ export default function CaptureView({
     };
   }, [mode, facingMode]);
 
+  // Ghi ngầm liên tục cảnh hậu trường (chỉnh tóc, đổi dáng, cười đùa) khi camera đang mở
+  // Giúp Video Recap tua nhanh chân thực kiểu tiệm Hàn ở cả chế độ 0s, 3s và 5s!
+  useEffect(() => {
+    if (mode !== 'camera' || !cameraReady) {
+      rollingBufferRef.current = [];
+      return;
+    }
+
+    const MAX_ROLLING_FRAMES = 34; // ~5.8 giây hậu trường gần nhất trước mỗi lần tách ảnh
+    const timer = setInterval(() => {
+      if (isFlashingRef.current) return;
+      const frame = grabVideoFrame(0.72, 640, true);
+      if (frame) {
+        rollingBufferRef.current.push(frame);
+        if (rollingBufferRef.current.length > MAX_ROLLING_FRAMES) {
+          rollingBufferRef.current.shift();
+        }
+      }
+    }, 170);
+
+    return () => {
+      clearInterval(timer);
+      rollingBufferRef.current = [];
+    };
+  }, [mode, cameraReady]);
+
   function stopCamera() {
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
     }
+    rollingBufferRef.current = [];
     setCameraReady(false);
   }
 
-  function grabVideoFrame(quality = 0.9, maxWidth = 960) {
+  function grabVideoFrame(quality = 0.9, maxWidth = 960, reuseCanvas = false) {
     const video = videoRef.current;
     if (!video || !video.videoWidth || !video.videoHeight) return null;
 
@@ -126,51 +161,55 @@ export default function CaptureView({
     const width = Math.min(maxWidth, video.videoWidth);
     const height = Math.round(width * ratio);
 
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d');
+    let canvas;
+    if (reuseCanvas) {
+      if (!bufferCanvasRef.current) {
+        bufferCanvasRef.current = document.createElement('canvas');
+      }
+      canvas = bufferCanvasRef.current;
+    } else {
+      canvas = document.createElement('canvas');
+    }
 
-    if (mirrored && facingMode === 'user') {
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+    if (mirroredRef.current && facingModeRef.current === 'user') {
       ctx.translate(width, 0);
       ctx.scale(-1, 1);
     }
     ctx.drawImage(video, 0, 0, width, height);
+    ctx.restore();
     return canvas.toDataURL('image/jpeg', quality);
   }
 
   async function captureSingleSlot(slotIdx) {
-    const burst = [];
-
     if (timerSec > 0) {
-      const captureBurstInterval = setInterval(() => {
-        const mini = grabVideoFrame(0.58, 360);
-        if (mini) {
-          burst.push(mini);
-          if (burst.length > 16) burst.shift();
-        }
-      }, 150);
-
       for (let s = timerSec; s >= 1; s--) {
         if (!isShootingRef.current) {
-          clearInterval(captureBurstInterval);
           return false;
         }
         setCountdown(s);
         if (soundEnabled) playCountdownBeep(s);
         await new Promise((r) => setTimeout(r, 950));
       }
-
-      clearInterval(captureBurstInterval);
       setCountdown(null);
     }
 
     // Shutter sound "TÁCH!" + white flash feedback
     if (soundEnabled) playShutterSound();
+    isFlashingRef.current = true;
     setFlashActive(true);
-    const finalSnap = grabVideoFrame(0.9, 960);
+
+    const finalSnap = grabVideoFrame(0.9, 960, false);
     if (finalSnap) {
-      burst.push(finalSnap);
+      // Lấy toàn bộ cảnh hậu trường đã ghi trước khi tách ảnh + ảnh chụp cuối cùng
+      const capturedSequence = [...rollingBufferRef.current, finalSnap];
+      rollingBufferRef.current = [];
+
       setPhotos((prev) => {
         const next = [...prev];
         next[slotIdx] = finalSnap;
@@ -178,12 +217,13 @@ export default function CaptureView({
       });
       setMotionFrames((prev) => {
         const next = [...prev];
-        next[slotIdx] = burst.length >= 2 ? burst : null;
+        next[slotIdx] = capturedSequence.length >= 2 ? capturedSequence : null;
         return next;
       });
     }
 
     await new Promise((r) => setTimeout(r, 170));
+    isFlashingRef.current = false;
     setFlashActive(false);
     return true;
   }

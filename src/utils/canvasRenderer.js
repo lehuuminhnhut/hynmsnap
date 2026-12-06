@@ -1676,14 +1676,15 @@ function drawCoverSource(
   borderColor,
   borderWidth,
   zoom = 1,
-  beauty = null
+  beauty = null,
+  maxBeautyDim = null
 ) {
   ctx.save();
   roundedRectPath(ctx, x, y, w, h, radius);
   ctx.clip();
 
   const dprScale = ctx.getTransform?.().a || 1;
-  const maxDim = Math.max(360, Math.min(960, Math.round(Math.max(w, h) * dprScale)));
+  const maxDim = maxBeautyDim || Math.max(360, Math.min(960, Math.round(Math.max(w, h) * dprScale)));
   const renderSource = beauty ? getBeautifiedSource(source, beauty, maxDim) : source;
 
   const srcW = renderSource.videoWidth || renderSource.naturalWidth || renderSource.width;
@@ -2175,7 +2176,11 @@ export function pickSupportedVideoMimeType() {
 }
 
 /**
- * Generate an authentic real-life Photobooth Video Recap (Photoism / Life4Cuts style):
+ * Generate an authentic real-life Korean Photobooth Behind-The-Scenes Timelapse Video
+ * (Photoism / Haru Film / Phototime style):
+ * - Full-screen camera view (clean edge-to-edge, natural camera aspect ratio)
+ * - Fast-forward posing timelapse (~2.5x speed) leading into each shot
+ * - Crisp ~0.8s freeze-frame on each captured photo, then clean cut to the next shot
  */
 export async function generateRecapVideo(photoUrls, motionFrames, options, onProgress) {
   const mimeType = pickSupportedVideoMimeType();
@@ -2183,20 +2188,15 @@ export async function generateRecapVideo(photoUrls, motionFrames, options, onPro
     throw new Error('Trình duyệt này chưa hỗ trợ xuất Video Recap. Hãy mở bằng Safari hoặc Chrome nhé!');
   }
 
-  const { layout, frame, filter, beauty, caption, showDate, captionFont, hideWatermark = false, stickers } = options;
-  const { canvasWidth, canvasHeight, slots } = computeLayoutMetrics(layout);
-
-  const canvas = document.createElement('canvas');
-  canvas.width = canvasWidth;
-  canvas.height = canvasHeight;
-  const ctx = canvas.getContext('2d');
+  const { layout, filter, beauty } = options;
+  const totalSlots = layout?.shots || photoUrls.length;
 
   const staticImages = await Promise.all(
-    slots.map((_, idx) => (photoUrls[idx] ? loadImage(photoUrls[idx]) : Promise.resolve(null)))
+    Array.from({ length: totalSlots }, (_, idx) => (photoUrls[idx] ? loadImage(photoUrls[idx]).catch(() => null) : Promise.resolve(null)))
   );
 
   const loadedMotionSequences = await Promise.all(
-    slots.map(async (_, idx) => {
+    Array.from({ length: totalSlots }, async (_, idx) => {
       const seq = motionFrames?.[idx];
       if (!seq || seq.length < 2) return null;
       const imgs = await Promise.all(seq.map((src) => loadImage(src).catch(() => null)));
@@ -2205,16 +2205,139 @@ export async function generateRecapVideo(photoUrls, motionFrames, options, onPro
     })
   );
 
+  const validShotIndices = [];
+  for (let i = 0; i < totalSlots; i++) {
+    if (staticImages[i] || loadedMotionSequences[i]) {
+      validShotIndices.push(i);
+    }
+  }
+  if (validShotIndices.length === 0) {
+    throw new Error('Chưa có ảnh để dựng Video Recap.');
+  }
+
+  // Giữ đúng tỉ lệ khung hình gốc của camera (vd: 3:2 / 4:3 ngang hoặc 3:4 dọc trên điện thoại)
+  const refImg = staticImages[validShotIndices[0]] || loadedMotionSequences[validShotIndices[0]][0];
+  const natW = refImg.naturalWidth || refImg.width || 640;
+  const natH = refImg.naturalHeight || refImg.height || 480;
+  const rawAspect = Math.max(0.56, Math.min(1.78, natW / natH));
+
+  const maxSide = 840;
+  let videoW;
+  let videoH;
+  if (rawAspect >= 1) {
+    videoW = maxSide;
+    videoH = Math.round(maxSide / rawAspect);
+  } else {
+    videoH = maxSide;
+    videoW = Math.round(maxSide * rawAspect);
+  }
+  // Đảm bảo kích thước chẵn để encoder H.264 / MP4 trên mọi máy Android & iOS hoạt động ổn định
+  videoW = Math.max(320, Math.round(videoW / 2) * 2);
+  videoH = Math.max(320, Math.round(videoH / 2) * 2);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = videoW;
+  canvas.height = videoH;
+  const ctx = canvas.getContext('2d');
+
+  // Offscreen cache canvas để vẽ từng ảnh 1 lần rồi blit mượt 24fps (nhanh gấp 4x trên mobile)
+  const frameCacheCanvas = document.createElement('canvas');
+  frameCacheCanvas.width = videoW;
+  frameCacheCanvas.height = videoH;
+  const cacheCtx = frameCacheCanvas.getContext('2d');
+
+  function renderFullFrameToCache(img, zoom = 1.0, beautyMaxDim = 540) {
+    cacheCtx.fillStyle = '#0F0F11';
+    cacheCtx.fillRect(0, 0, videoW, videoH);
+    if (img) {
+      drawCoverSource(
+        cacheCtx,
+        img,
+        0,
+        0,
+        videoW,
+        videoH,
+        0,
+        filter?.css || 'none',
+        null,
+        0,
+        zoom,
+        beauty,
+        beautyMaxDim
+      );
+    }
+
+    // Dấu thương hiệu hynmsnap tinh tế nhỏ gọn ở góc phải dưới (không che khung hình)
+    cacheCtx.save();
+    cacheCtx.font = '700 14px "Be Vietnam Pro", sans-serif';
+    cacheCtx.textAlign = 'right';
+    cacheCtx.textBaseline = 'bottom';
+    cacheCtx.shadowColor = 'rgba(0, 0, 0, 0.42)';
+    cacheCtx.shadowBlur = 6;
+    cacheCtx.fillStyle = 'rgba(255, 255, 255, 0.52)';
+    cacheCtx.fillText(BRAND_NAME, videoW - 14, videoH - 12);
+    cacheCtx.restore();
+  }
+
+  // Xây dựng kịch bản từng shot chuẩn kiểu Video Timelapse tiệm Hàn:
+  // Mỗi tấm: [Tua nhanh cảnh hậu trường ~1.6s - 2.6s] -> [Đứng hình sắc nét ảnh vừa chụp ~0.8s]
   const fps = 24;
-  const liveFramesPerShot = slots.length <= 2 ? 36 : 28;
-  const flashFramesPerShot = 6;
-  const framesPerShot = liveFramesPerShot + flashFramesPerShot;
-  const finaleFrames = 28;
-  const totalFrames = slots.length * framesPerShot + finaleFrames;
   const frameIntervalMs = 1000 / fps;
+  const freezeFrames = 19; // ~0.79s freeze-frame chuẩn tiệm Photoism / Haru Film
+
+  const timelineSteps = [];
+  for (const idx of validShotIndices) {
+    const staticImg = staticImages[idx];
+    const seq = loadedMotionSequences[idx];
+
+    if (seq && seq.length >= 2) {
+      // Loại frame cuối nếu trùng ảnh chụp chính để chuyển thẳng sang freeze mượt
+      const liveSeq = seq.length > 2 ? seq.slice(0, -1) : seq;
+      const holdFrames =
+        liveSeq.length >= 24 ? 2 : liveSeq.length >= 14 ? 3 : liveSeq.length >= 8 ? 4 : 5;
+
+      for (const frameImg of liveSeq) {
+        timelineSteps.push({
+          type: 'timelapse',
+          img: frameImg,
+          zoom: 1.0,
+          beautyMaxDim: 480,
+          durationFrames: holdFrames,
+        });
+      }
+    } else if (staticImg) {
+      // Fallback đẹp cho ảnh tải từ thư viện (không có cảnh hậu trường camera)
+      const motionSteps = 26;
+      for (let m = 0; m < motionSteps; m++) {
+        const t = m / Math.max(1, motionSteps - 1);
+        const easeOut = 1 - Math.pow(1 - t, 2);
+        timelineSteps.push({
+          type: 'still-motion',
+          img: staticImg,
+          zoom: 1.06 - easeOut * 0.06,
+          beautyMaxDim: 680,
+          durationFrames: 1,
+        });
+      }
+    }
+
+    // Freeze-frame sắc nét trên ảnh chụp cuối cùng
+    const finalFreezeImg = staticImg || (seq ? seq[seq.length - 1] : null);
+    if (finalFreezeImg) {
+      timelineSteps.push({
+        type: 'freeze',
+        img: finalFreezeImg,
+        zoom: 1.0,
+        beautyMaxDim: 760,
+        durationFrames: freezeFrames,
+      });
+    }
+  }
+
+  const totalFrames = timelineSteps.reduce((sum, step) => sum + step.durationFrames, 0);
 
   const stream = canvas.captureStream(fps);
-  const recorderOptions = mimeType ? { mimeType, videoBitsPerSecond: 2_600_000 } : { videoBitsPerSecond: 2_600_000 };
+  const recorderOptions = mimeType ? { mimeType, videoBitsPerSecond: 2_800_000 } : { videoBitsPerSecond: 2_800_000 };
   const recorder = new MediaRecorder(stream, recorderOptions);
   const chunks = [];
 
@@ -2234,142 +2357,19 @@ export async function generateRecapVideo(photoUrls, motionFrames, options, onPro
 
   recorder.start();
 
-  for (let f = 0; f < totalFrames; f++) {
-    const overallProgress = f / (totalFrames - 1);
-    onProgress?.(Math.round(overallProgress * 100));
+  let renderedFrames = 0;
+  for (const step of timelineSteps) {
+    renderFullFrameToCache(step.img, step.zoom, step.beautyMaxDim);
 
-    const inFinale = f >= slots.length * framesPerShot;
-    const activeShotIdx = inFinale ? slots.length : Math.floor(f / framesPerShot);
-    const localFrame = inFinale ? f - slots.length * framesPerShot : f % framesPerShot;
-
-    drawFrameBackground(ctx, frame, canvasWidth, canvasHeight, slots);
-
-    slots.forEach((slot, idx) => {
-      const staticImg = staticImages[idx];
-      const seq = loadedMotionSequences[idx];
-
-      if (idx < activeShotIdx) {
-        if (staticImg) {
-          drawCoverSource(
-            ctx,
-            staticImg,
-            slot.x,
-            slot.y,
-            slot.width,
-            slot.height,
-            frame.photoRadius,
-            filter.css,
-            frame.photoBorderColor,
-            frame.photoBorderWidth,
-            1.0,
-            beauty
-          );
-        }
-      } else if (idx === activeShotIdx && !inFinale) {
-        const isFlashing = localFrame >= liveFramesPerShot;
-
-        if (!isFlashing) {
-          const t = localFrame / Math.max(1, liveFramesPerShot - 1);
-          if (seq && seq.length >= 2) {
-            const seqIdx = Math.min(seq.length - 1, Math.floor(t * seq.length));
-            drawCoverSource(
-              ctx,
-              seq[seqIdx],
-              slot.x,
-              slot.y,
-              slot.width,
-              slot.height,
-              frame.photoRadius,
-              filter.css,
-              '#FFFFFF',
-              Math.max(3, frame.photoBorderWidth),
-              1.0,
-              beauty
-            );
-          } else if (staticImg) {
-            const zoom = 1.12 - t * 0.12;
-            drawCoverSource(
-              ctx,
-              staticImg,
-              slot.x,
-              slot.y,
-              slot.width,
-              slot.height,
-              frame.photoRadius,
-              filter.css,
-              '#FFFFFF',
-              Math.max(3, frame.photoBorderWidth),
-              zoom,
-              beauty
-            );
-          }
-
-          ctx.save();
-          ctx.fillStyle = 'rgba(0,0,0,0.45)';
-          roundedRectPath(ctx, slot.x + 12, slot.y + 12, 62, 22, 11);
-          ctx.fill();
-          ctx.fillStyle = '#EF4444';
-          ctx.beginPath();
-          ctx.arc(slot.x + 24, slot.y + 23, 4.5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#FFFFFF';
-          ctx.font = '700 11px "JetBrains Mono", monospace';
-          ctx.textAlign = 'left';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(`0${idx + 1}`, slot.x + 35, slot.y + 23.5);
-          ctx.restore();
-        } else {
-          const flashT = (localFrame - liveFramesPerShot) / Math.max(1, flashFramesPerShot - 1);
-          if (staticImg) {
-            drawCoverSource(
-              ctx,
-              staticImg,
-              slot.x,
-              slot.y,
-              slot.width,
-              slot.height,
-              frame.photoRadius,
-              filter.css,
-              frame.photoBorderColor,
-              frame.photoBorderWidth,
-              1.0,
-              beauty
-            );
-          }
-          ctx.save();
-          roundedRectPath(ctx, slot.x, slot.y, slot.width, slot.height, frame.photoRadius);
-          ctx.fillStyle = `rgba(255, 255, 255, ${(1 - flashT) * 0.92})`;
-          ctx.fill();
-          ctx.restore();
-        }
-      } else {
-        ctx.save();
-        roundedRectPath(ctx, slot.x, slot.y, slot.width, slot.height, frame.photoRadius);
-        ctx.fillStyle = 'rgba(20, 20, 22, 0.28)';
-        ctx.fill();
-        ctx.strokeStyle = frame.photoBorderColor || 'rgba(255,255,255,0.35)';
-        ctx.lineWidth = Math.max(1.5, frame.photoBorderWidth);
-        ctx.stroke();
-
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-        ctx.font = '700 22px "JetBrains Mono", monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(`0${idx + 1}`, slot.x + slot.width / 2, slot.y + slot.height / 2);
-        ctx.restore();
-      }
-    });
-
-    drawFrameForegroundDecor(ctx, frame, canvasWidth, canvasHeight, slots);
-    drawFooter(ctx, frame, canvasWidth, canvasHeight, caption, showDate, captionFont, hideWatermark);
-
-    if (inFinale || activeShotIdx > 0) {
-      drawStickers(ctx, stickers, canvasWidth, canvasHeight);
+    for (let k = 0; k < step.durationFrames; k++) {
+      ctx.drawImage(frameCacheCanvas, 0, 0);
+      renderedFrames += 1;
+      onProgress?.(Math.min(99, Math.round((renderedFrames / totalFrames) * 100)));
+      await new Promise((r) => setTimeout(r, frameIntervalMs));
     }
-
-    await new Promise((r) => setTimeout(r, frameIntervalMs));
   }
 
+  onProgress?.(100);
   recorder.stop();
   return recordingPromise;
 }

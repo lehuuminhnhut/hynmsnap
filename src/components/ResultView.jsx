@@ -249,11 +249,19 @@ export default function ResultView({
               )}
             </div>
           ) : (
-            <div className="w-full max-w-[320px] overflow-hidden rounded-2xl bg-stone-900 shadow-studio ring-1 ring-black/5">
+            <div className="w-full max-w-[440px] overflow-hidden rounded-2xl bg-stone-900 shadow-studio ring-1 ring-black/5">
               {videoState.status === 'ready' && videoState.url ? (
-                <video src={videoState.url} controls autoPlay loop muted playsInline className="h-auto w-full" />
+                <video
+                  src={videoState.url}
+                  controls
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  className="mx-auto max-h-[460px] w-full bg-black object-contain"
+                />
               ) : videoState.status === 'error' ? (
-                <div className="flex aspect-[9/14] flex-col items-center justify-center p-6 text-center text-stone-200">
+                <div className="flex aspect-[4/3] flex-col items-center justify-center p-6 text-center text-stone-200">
                   <Film className="h-8 w-8 text-amber-300" />
                   <p className="mt-3 text-xs font-semibold">{videoState.error}</p>
                   <button
@@ -265,19 +273,19 @@ export default function ResultView({
                   </button>
                 </div>
               ) : (
-                <div className="flex aspect-[9/14] flex-col items-center justify-center p-6 text-center text-stone-200">
+                <div className="flex aspect-[4/3] flex-col items-center justify-center p-6 text-center text-stone-200">
                   <Loader2 className="h-8 w-8 animate-spin text-blush" />
                   <p className="mt-3 text-sm font-bold">
-                    Đang dựng Video Recap ({videoState.progress || 0}%)
+                    Đang dựng Video Timelapse ({videoState.progress || 0}%)
                   </p>
-                  <div className="mt-3 h-1.5 w-40 overflow-hidden rounded-full bg-white/15">
+                  <div className="mt-3 h-1.5 w-44 overflow-hidden rounded-full bg-white/15">
                     <div
                       className="h-full rounded-full bg-blush transition-all duration-150"
                       style={{ width: `${videoState.progress || 5}%` }}
                     />
                   </div>
                   <p className="mt-2 text-xs text-stone-400">
-                    Đang chạy từng khung kiểu tiệm Hàn (~6 giây)...
+                    Đang tua nhanh hậu trường tạo dáng + dừng ảnh chụp...
                   </p>
                 </div>
               )}
@@ -371,7 +379,7 @@ export default function ResultView({
                       ) : (
                         <>
                           <Film className="h-4 w-4" />
-                          <span>Tạo Video Recap từng khung (kiểu tiệm Hàn)</span>
+                          <span>Tạo Video Recap Timelapse (kiểu tiệm Hàn)</span>
                         </>
                       )}
                     </button>
@@ -418,7 +426,7 @@ export default function ResultView({
                       ) : (
                         <>
                           <Film className="h-4 w-4" />
-                          <span>Tạo Video Recap từng khung (kiểu tiệm Hàn)</span>
+                          <span>Tạo Video Recap Timelapse (kiểu tiệm Hàn)</span>
                         </>
                       )}
                     </button>

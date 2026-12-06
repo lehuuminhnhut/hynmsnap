@@ -128,7 +128,7 @@ export default function App() {
     goToStep('landing');
   }
 
-  const effectiveHideWatermark = vipStatus.isVip && hideWatermark;
+  const effectiveHideWatermark = false;
 
   async function handleExport() {
     if (isVipFrame(selectedFrame.id) && !vipStatus.isVip) {

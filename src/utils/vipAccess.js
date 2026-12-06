@@ -110,7 +110,7 @@ export function redeemPermanentCode(rawInput) {
 
   return {
     ok: true,
-    message: '🎉 Kích hoạt VIP VĨNH VIỄN thành công! Đã mở full 24 Frame & Bỏ Watermark.',
+    message: '🎉 Kích hoạt VIP VĨNH VIỄN thành công! Đã mở full toàn bộ 24 Frame VIP.',
     status: getVipStatus(),
   };
 }

@@ -502,31 +502,6 @@ export default function StudioEditor({
                     className="h-4 w-4 accent-ink"
                   />
                 </label>
-
-                <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3">
-                  <div>
-                    <p className="flex items-center gap-1.5 text-xs font-bold text-ink">
-                      <Crown className="h-3.5 w-3.5 text-amber-600" />
-                      <span>Bỏ chữ Watermark hynmsnap</span>
-                      {!vipStatus?.isVip && (
-                        <span className="rounded-full bg-amber-500 px-1.5 py-0.5 text-[9px] font-extrabold text-white">
-                          VIP
-                        </span>
-                      )}
-                    </p>
-                    <p className="text-[11px] text-muted">
-                      {vipStatus?.isVip
-                        ? 'Đặc quyền VIP: tắt dòng chữ hynmsnap dưới ảnh'
-                        : 'Mở VIP miễn phí 24h hoặc mua 10k vĩnh viễn'}
-                    </p>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={hideWatermark}
-                    onChange={(e) => onToggleHideWatermark(e.target.checked)}
-                    className="h-4 w-4 accent-amber-600"
-                  />
-                </label>
               </div>
             )}
 

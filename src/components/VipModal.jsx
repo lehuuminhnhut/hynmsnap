@@ -24,7 +24,7 @@ export default function VipModal({ open, onClose, vipStatus, onVipUpdated }) {
       setShopeeWaiting(false);
       setFeedback({
         type: 'success',
-        text: '🎉 Đã mở khóa VIP miễn phí trong 24 giờ! Dùng thoải mái full 24 Frame & Bỏ Watermark nhé.',
+        text: '🎉 Đã mở khóa VIP miễn phí trong 24 giờ! Dùng thoải mái full 24 Frame VIP nhé.',
       });
     }, 2800);
   }
@@ -76,7 +76,7 @@ export default function VipModal({ open, onClose, vipStatus, onVipUpdated }) {
                 ? 'Bạn đã mở khóa VIP VĨNH VIỄN 👑'
                 : vipStatus.mode === 'trial24h'
                 ? `Đang dùng VIP 24h (còn ~${vipStatus.remainingHours} giờ)`
-                : 'Mở full 6 Frame HOT nhất + Bỏ dòng chữ Watermark'}
+                : 'Mở khóa toàn bộ 6 mẫu Frame VIP HOT nhất'}
             </p>
           </div>
         </div>
@@ -94,10 +94,10 @@ export default function VipModal({ open, onClose, vipStatus, onVipUpdated }) {
               💎 Toploader Kpop
             </span>
             <span className="rounded-full bg-white px-2.5 py-1 font-semibold shadow-sm ring-1 ring-stone-200/80">
-              🐆 Da Báo · 🍬 Noel · 💻 Win98
+              🍬 Noel Kẹo Gậy
             </span>
-            <span className="rounded-full bg-amber-50 px-2.5 py-1 font-bold text-amber-900 ring-1 ring-amber-200">
-              ✨ Bỏ Watermark
+            <span className="rounded-full bg-white px-2.5 py-1 font-semibold shadow-sm ring-1 ring-stone-200/80">
+              🐆 Da Báo · 💻 Win98
             </span>
           </div>
         </div>
@@ -156,8 +156,8 @@ export default function VipModal({ open, onClose, vipStatus, onVipUpdated }) {
                 Mở Shopee 1 chạm → Mở khóa VIP 24h ngay!
               </h4>
               <p className="mt-1 text-xs leading-relaxed text-muted">
-                Chỉ cần bấm nút dưới để mở ứng dụng Shopee ủng hộ dev, quay lại là mở full toàn bộ 24 Frame VIP &amp;
-                Bỏ Watermark miễn phí trong 24 giờ.
+                Chỉ cần bấm nút dưới để mở ứng dụng Shopee ủng hộ dev, quay lại là mở full toàn bộ 24 Frame VIP miễn
+                phí trong 24 giờ.
               </p>
               <button
                 type="button"
@@ -199,7 +199,7 @@ export default function VipModal({ open, onClose, vipStatus, onVipUpdated }) {
                 👑 VIP VĨNH VIỄN · CHỈ {MONETIZATION_CONFIG.vip.priceLabel}
               </span>
               <p className="mt-1.5 text-xs text-muted">
-                Trả đúng 1 lần duy nhất — dùng vĩnh viễn không giới hạn, không watermark!
+                Trả đúng 1 lần duy nhất — mở full toàn bộ Frame VIP &amp; các bản cập nhật sau này!
               </p>
 
               <img

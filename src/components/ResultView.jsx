@@ -308,7 +308,7 @@ export default function ResultView({
                 ) : (
                   <>
                     <Film className="h-4 w-4" />
-                    <span>Tạo Video Recap động (4 giây)</span>
+                    <span>Tạo Video Recap từng khung (kiểu tiệm Hàn)</span>
                   </>
                 )}
               </button>

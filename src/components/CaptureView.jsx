@@ -135,14 +135,14 @@ export default function CaptureView({
 
   async function captureSingleSlot(slotIdx) {
     const burst = [];
-    // Capture lightweight motion burst during countdown for Video Recap without lagging mobile
+    // Capture smooth lightweight motion burst during countdown for sequential Video Recap
     const captureBurstInterval = setInterval(() => {
-      const mini = grabVideoFrame(0.55, 320);
+      const mini = grabVideoFrame(0.58, 360);
       if (mini) {
         burst.push(mini);
-        if (burst.length > 10) burst.shift();
+        if (burst.length > 16) burst.shift();
       }
-    }, 220);
+    }, 150);
 
     for (let s = timerSec; s >= 1; s--) {
       if (!isShootingRef.current) {

@@ -1668,7 +1668,12 @@ export function pickSupportedVideoMimeType() {
 }
 
 /**
- * Generate an animated Photoism-style Video Recap with live progress callback.
+ * Generate an authentic real-life Photobooth Video Recap (Photoism / Life4Cuts style):
+ * Plays each slot ONE BY ONE sequentially:
+ *   - Previous slots stay locked as crisp captured stills
+ *   - Current active slot plays live posing motion (or smooth pose zoom for uploaded photos) -> white shutter flash SNAP!
+ *   - Upcoming slots show clean studio waiting placeholders (02, 03, 04...)
+ *   - Ends with a clean grand finale holding the completed photobooth strip!
  */
 export async function generateRecapVideo(photoUrls, motionFrames, options, onProgress) {
   const mimeType = pickSupportedVideoMimeType();
@@ -1698,10 +1703,16 @@ export async function generateRecapVideo(photoUrls, motionFrames, options, onPro
     })
   );
 
-  const hasLiveMotion = loadedMotionSequences.some(Boolean);
+  const fps = 24;
+  const liveFramesPerShot = slots.length <= 2 ? 36 : 28; // ~1.15s - 1.5s posing per slot
+  const flashFramesPerShot = 6; // ~0.25s crisp white shutter flash
+  const framesPerShot = liveFramesPerShot + flashFramesPerShot;
+  const finaleFrames = 28; // ~1.15s hold on completed strip
+  const totalFrames = slots.length * framesPerShot + finaleFrames;
+  const frameIntervalMs = 1000 / fps;
 
-  const stream = canvas.captureStream(20);
-  const recorderOptions = mimeType ? { mimeType, videoBitsPerSecond: 2_400_000 } : { videoBitsPerSecond: 2_400_000 };
+  const stream = canvas.captureStream(fps);
+  const recorderOptions = mimeType ? { mimeType, videoBitsPerSecond: 2_600_000 } : { videoBitsPerSecond: 2_600_000 };
   const recorder = new MediaRecorder(stream, recorderOptions);
   const chunks = [];
 
@@ -1721,48 +1732,26 @@ export async function generateRecapVideo(photoUrls, motionFrames, options, onPro
 
   recorder.start();
 
-  const fps = 20;
-  const durationSec = 3.6;
-  const totalFrames = Math.round(fps * durationSec);
-  const frameIntervalMs = 1000 / fps;
-
   for (let f = 0; f < totalFrames; f++) {
-    const progress = f / (totalFrames - 1);
-    onProgress?.(Math.round(progress * 100));
+    const overallProgress = f / (totalFrames - 1);
+    onProgress?.(Math.round(overallProgress * 100));
+
+    const inFinale = f >= slots.length * framesPerShot;
+    const activeShotIdx = inFinale ? slots.length : Math.floor(f / framesPerShot);
+    const localFrame = inFinale ? f - slots.length * framesPerShot : f % framesPerShot;
 
     drawFrameBackground(ctx, frame, canvasWidth, canvasHeight, slots);
 
     slots.forEach((slot, idx) => {
+      const staticImg = staticImages[idx];
       const seq = loadedMotionSequences[idx];
-      if (hasLiveMotion && seq) {
-        const cycle = (progress * 2) % 1;
-        const pingPong = cycle < 0.5 ? cycle * 2 : (1 - cycle) * 2;
-        const frameIdx = Math.min(seq.length - 1, Math.floor(pingPong * seq.length));
-        drawCoverSource(
-          ctx,
-          seq[frameIdx],
-          slot.x,
-          slot.y,
-          slot.width,
-          slot.height,
-          frame.photoRadius,
-          filter.css,
-          frame.photoBorderColor,
-          frame.photoBorderWidth,
-          1.0
-        );
-      } else {
-        const img = staticImages[idx];
-        const revealStart = idx * 0.12;
-        const revealAlpha = Math.min(1, Math.max(0, (progress - revealStart) / 0.12));
-        const zoom = 1 + Math.sin(progress * Math.PI) * 0.05;
 
-        if (img && revealAlpha > 0) {
-          ctx.save();
-          ctx.globalAlpha = revealAlpha;
+      if (idx < activeShotIdx) {
+        // Already captured slot: locked crisp final photo
+        if (staticImg) {
           drawCoverSource(
             ctx,
-            img,
+            staticImg,
             slot.x,
             slot.y,
             slot.width,
@@ -1771,22 +1760,113 @@ export async function generateRecapVideo(photoUrls, motionFrames, options, onPro
             filter.css,
             frame.photoBorderColor,
             frame.photoBorderWidth,
-            zoom
+            1.0
           );
+        }
+      } else if (idx === activeShotIdx && !inFinale) {
+        // Currently shooting this slot!
+        const isFlashing = localFrame >= liveFramesPerShot;
+
+        if (!isFlashing) {
+          const t = localFrame / Math.max(1, liveFramesPerShot - 1);
+          if (seq && seq.length >= 2) {
+            const seqIdx = Math.min(seq.length - 1, Math.floor(t * seq.length));
+            drawCoverSource(
+              ctx,
+              seq[seqIdx],
+              slot.x,
+              slot.y,
+              slot.width,
+              slot.height,
+              frame.photoRadius,
+              filter.css,
+              '#FFFFFF',
+              Math.max(3, frame.photoBorderWidth),
+              1.0
+            );
+          } else if (staticImg) {
+            // Smooth pose-in zoom for uploaded static photos
+            const zoom = 1.12 - t * 0.12;
+            drawCoverSource(
+              ctx,
+              staticImg,
+              slot.x,
+              slot.y,
+              slot.width,
+              slot.height,
+              frame.photoRadius,
+              filter.css,
+              '#FFFFFF',
+              Math.max(3, frame.photoBorderWidth),
+              zoom
+            );
+          }
+
+          // Subtle live REC dot indicator on active slot
+          ctx.save();
+          ctx.fillStyle = 'rgba(0,0,0,0.45)';
+          roundedRectPath(ctx, slot.x + 12, slot.y + 12, 62, 22, 11);
+          ctx.fill();
+          ctx.fillStyle = '#EF4444';
+          ctx.beginPath();
+          ctx.arc(slot.x + 24, slot.y + 23, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '700 11px "JetBrains Mono", monospace';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`0${idx + 1}`, slot.x + 35, slot.y + 23.5);
           ctx.restore();
         } else {
+          // SNAP! Shutter flash fading into locked still photo
+          const flashT = (localFrame - liveFramesPerShot) / Math.max(1, flashFramesPerShot - 1);
+          if (staticImg) {
+            drawCoverSource(
+              ctx,
+              staticImg,
+              slot.x,
+              slot.y,
+              slot.width,
+              slot.height,
+              frame.photoRadius,
+              filter.css,
+              frame.photoBorderColor,
+              frame.photoBorderWidth,
+              1.0
+            );
+          }
           ctx.save();
           roundedRectPath(ctx, slot.x, slot.y, slot.width, slot.height, frame.photoRadius);
-          ctx.fillStyle = 'rgba(255,255,255,0.22)';
+          ctx.fillStyle = `rgba(255, 255, 255, ${(1 - flashT) * 0.92})`;
           ctx.fill();
           ctx.restore();
         }
+      } else {
+        // Upcoming waiting slot (darkened clean placeholder with slot number)
+        ctx.save();
+        roundedRectPath(ctx, slot.x, slot.y, slot.width, slot.height, frame.photoRadius);
+        ctx.fillStyle = 'rgba(20, 20, 22, 0.28)';
+        ctx.fill();
+        ctx.strokeStyle = frame.photoBorderColor || 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = Math.max(1.5, frame.photoBorderWidth);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.font = '700 22px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`0${idx + 1}`, slot.x + slot.width / 2, slot.y + slot.height / 2);
+        ctx.restore();
       }
     });
 
     drawFrameForegroundDecor(ctx, frame, canvasWidth, canvasHeight, slots);
     drawFooter(ctx, frame, canvasWidth, canvasHeight, caption, showDate, captionFont);
-    drawStickers(ctx, stickers, canvasWidth, canvasHeight);
+
+    // Reveal stickers once all photos are snapped (or softly during finale)
+    if (inFinale || activeShotIdx > 0) {
+      drawStickers(ctx, stickers, canvasWidth, canvasHeight);
+    }
 
     await new Promise((r) => setTimeout(r, frameIntervalMs));
   }

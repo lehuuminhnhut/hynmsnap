@@ -10,7 +10,7 @@ export const MONETIZATION_CONFIG = {
     accountNo: '1063349587',
     accountName: 'LE HUU MINH NHUT',
     branch: 'PGD Tân Hòa',
-    fallbackQrImage: '/qr-donate.jpg',
+    fallbackQrImage: './qr-donate.jpg',
     defaultAmount: 10000,
     transferNote: 'Moi hynmsnap ly tra da',
     title: 'Mời dev ly trà đá 10k 🧋',

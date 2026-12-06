@@ -56,51 +56,71 @@ export default function LandingView({ selectedLayout, onSelectLayout, onStartMod
           <div className="mt-6">
             <div className="mb-2.5 flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-muted">
-                Bước 1 · Chọn bố cục ảnh
+                Bước 1 · Chọn bố cục ảnh ({LAYOUTS.length} kiểu)
               </span>
-              <span className="text-xs text-muted">{selectedLayout.shots} tấm ảnh</span>
+              <span className="rounded-full bg-sand px-2.5 py-0.5 text-xs font-bold text-ink">
+                {selectedLayout.name} · {selectedLayout.shots} tấm
+              </span>
             </div>
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               {LAYOUTS.map((layout) => {
                 const isSelected = layout.id === selectedLayout.id;
+                const cellColor = isSelected ? 'bg-cream' : 'bg-ink/70';
                 return (
                   <button
                     key={layout.id}
                     type="button"
                     onClick={() => onSelectLayout(layout)}
-                    className={`relative rounded-2xl border p-3 text-left transition-all ${
+                    className={`relative rounded-2xl border p-2.5 text-left transition-all ${
                       isSelected
                         ? 'border-ink bg-ink text-cream shadow-card'
                         : 'border-stone-200 bg-white text-ink hover:border-stone-300'
                     }`}
                   >
-                    <div className="flex items-center justify-between">
-                      {/* Mini visual layout icon */}
-                      <div
-                        className={`grid gap-0.5 rounded p-1 ${
-                          isSelected ? 'bg-white/15' : 'bg-sand'
-                        }`}
-                        style={{
-                          gridTemplateColumns: `repeat(${layout.cols}, minmax(0, 1fr))`,
-                        }}
-                      >
-                        {Array.from({ length: layout.shots }).map((_, idx) => (
-                          <span
-                            key={idx}
-                            className={`block rounded-[2px] ${
-                              layout.cols === 1 && layout.shots === 4
-                                ? 'h-1.5 w-3.5'
-                                : layout.cols === 2
-                                ? 'h-2.5 w-2.5'
-                                : 'h-2.5 w-4'
-                            } ${isSelected ? 'bg-cream' : 'bg-ink/70'}`}
-                          />
-                        ))}
-                      </div>
-                      {isSelected && <Check className="h-4 w-4 text-cream" />}
+                    <div className="flex items-start justify-between gap-1">
+                      {/* Accurate mini visual layout icon */}
+                      {layout.customType === 'hero-top-2-bottom' ? (
+                        <div className={`flex flex-col gap-0.5 rounded p-1 ${isSelected ? 'bg-white/15' : 'bg-sand'}`}>
+                          <span className={`block h-2.5 w-6 rounded-[2px] ${cellColor}`} />
+                          <div className="grid grid-cols-2 gap-0.5">
+                            <span className={`block h-2 w-full rounded-[2px] ${cellColor}`} />
+                            <span className={`block h-2 w-full rounded-[2px] ${cellColor}`} />
+                          </div>
+                        </div>
+                      ) : (
+                        <div
+                          className={`grid gap-0.5 rounded p-1 ${
+                            isSelected ? 'bg-white/15' : 'bg-sand'
+                          }`}
+                          style={{
+                            gridTemplateColumns: `repeat(${layout.cols}, minmax(0, 1fr))`,
+                          }}
+                        >
+                          {Array.from({ length: layout.shots }).map((_, idx) => {
+                            let sizeClass = 'h-2.5 w-2.5';
+                            if (layout.shots === 1) sizeClass = 'h-5 w-4';
+                            else if (layout.cols === 1 && layout.shots === 4) sizeClass = 'h-1.5 w-3.5';
+                            else if (layout.cols === 1 && layout.shots === 3) sizeClass = 'h-1.5 w-4';
+                            else if (layout.cols === 1 && layout.shots === 2) sizeClass = 'h-2.5 w-4';
+                            else if (layout.cols === 2 && layout.shots === 2) sizeClass = 'h-4 w-2.5';
+                            else if (layout.cols === 2 && layout.shots === 6) sizeClass = 'h-1.5 w-2.5';
+                            return <span key={idx} className={`block rounded-[2px] ${sizeClass} ${cellColor}`} />;
+                          })}
+                        </div>
+                      )}
+
+                      {isSelected ? (
+                        <Check className="h-3.5 w-3.5 shrink-0 text-cream" />
+                      ) : (
+                        layout.badge && (
+                          <span className="rounded-full bg-sand px-1.5 py-0.5 text-[9px] font-bold text-muted">
+                            {layout.badge}
+                          </span>
+                        )
+                      )}
                     </div>
-                    <p className="mt-2.5 text-xs font-bold sm:text-sm">{layout.name}</p>
-                    <p className={`text-[11px] ${isSelected ? 'text-stone-300' : 'text-muted'}`}>
+                    <p className="mt-2 truncate text-xs font-bold">{layout.name}</p>
+                    <p className={`truncate text-[10px] ${isSelected ? 'text-stone-300' : 'text-muted'}`}>
                       {layout.subtitle}
                     </p>
                   </button>
@@ -137,7 +157,7 @@ export default function LandingView({ selectedLayout, onSelectLayout, onStartMod
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted underline decoration-stone-300 underline-offset-4 transition hover:text-ink"
             >
               <Wand2 className="h-3.5 w-3.5" />
-              <span>Muốn xem thử Frame trước? Bấm dùng 4 ảnh mẫu ngay</span>
+              <span>Muốn xem thử Frame trước? Bấm dùng {selectedLayout.shots} ảnh mẫu ngay</span>
             </button>
           </div>
         </div>

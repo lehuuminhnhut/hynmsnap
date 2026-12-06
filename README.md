@@ -4,7 +4,7 @@ Web Photobooth online tối ưu cho điện thoại (Mobile-first & TikTok In-Ap
 
 ## Tính năng chính
 - **2 chế độ lấy ảnh:** Chụp trực tiếp bằng Camera (đếm giờ `0s / 3s / 5s`, âm thanh màn trập `"TÁCH!"`, đèn màn hình trợ sáng, ghi ngầm cảnh hậu trường liên tục cho Video Timelapse) **và** Ghép ảnh có sẵn từ thư viện điện thoại.
-- **3 bố cục chuẩn tiệm Hàn:** `4 Ảnh Dọc (1x4)`, `4 Ảnh Vuông (2x2)`, `2 Ảnh Lớn (1x2)`.
+- **8 bố cục chuẩn tiệm Hàn:** `4 Ảnh Dọc (1x4)`, `4 Ảnh Vuông (2x2)`, `3 Ảnh Dọc (1x3)`, `1 Lớn + 2 Nhỏ`, `2 Ảnh Dọc (1x2)`, `2 Ảnh Ngang (2x1)`, `1 Ảnh Polaroid (1x1)`, `6 Ảnh Lưới (2x3)`.
 - **32 mẫu Frame đồ họa nhiều lớp (High-DPI 2x):**
   - *Hot Trend:* Spotify Music Player, Apple Music Glass, TikTok FYP, Digicam REC, Toploader Kpop, Feed Instagram, Bìa Tạp Chí Vogue, Hóa Đơn Slay.
   - *Noel & Tết 2027:* Noel Kẹo Gậy, Noel Caro Đỏ, Đêm Tuyết Aurora, Tết 2027 Pháo Hoa, Xuân Hoa Đào.

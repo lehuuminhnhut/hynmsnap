@@ -4,7 +4,39 @@ import { getBeautifiedSource } from './beautyProcessor';
 const imageCache = new Map();
 
 export function computeLayoutMetrics(layout) {
-  const { canvasWidth, paddingX, paddingTop, paddingBottom, gap, cols, rows, photoAspect } = layout;
+  const { canvasWidth, paddingX, paddingTop, paddingBottom, gap, cols, rows, photoAspect, customType } = layout;
+
+  if (customType === 'hero-top-2-bottom') {
+    const usableWidth = canvasWidth - paddingX * 2;
+    const heroHeight = Math.floor(usableWidth / (4 / 3));
+    const smallWidth = Math.floor((usableWidth - gap) / 2);
+    const smallHeight = Math.floor(smallWidth / 1.05);
+    const canvasHeight = paddingTop + heroHeight + gap + smallHeight + paddingBottom;
+
+    const slots = [
+      {
+        x: paddingX,
+        y: paddingTop,
+        width: usableWidth,
+        height: heroHeight,
+      },
+      {
+        x: paddingX,
+        y: paddingTop + heroHeight + gap,
+        width: smallWidth,
+        height: smallHeight,
+      },
+      {
+        x: paddingX + smallWidth + gap,
+        y: paddingTop + heroHeight + gap,
+        width: smallWidth,
+        height: smallHeight,
+      },
+    ];
+
+    return { canvasWidth, canvasHeight, slots };
+  }
+
   const usableWidth = canvasWidth - paddingX * 2 - gap * (cols - 1);
   const slotWidth = Math.floor(usableWidth / cols);
   const slotHeight = Math.floor(slotWidth / photoAspect);
@@ -1000,12 +1032,14 @@ function drawFrameBackground(ctx, frame, width, height, slots) {
       ctx.fillRect(0, 0, width, height);
 
       // Handheld shell inner dark-screen bezel around all photo slots
-      const first = slots[0];
-      const last = slots[slots.length - 1];
-      const bezelX = first.x - 18;
-      const bezelY = first.y - 26;
-      const bezelW = width - bezelX * 2;
-      const bezelH = last.y + last.height - first.y + 42;
+      const minX = Math.min(...slots.map((s) => s.x));
+      const minY = Math.min(...slots.map((s) => s.y));
+      const maxX = Math.max(...slots.map((s) => s.x + s.width));
+      const maxY = Math.max(...slots.map((s) => s.y + s.height));
+      const bezelX = minX - 18;
+      const bezelY = minY - 26;
+      const bezelW = maxX - minX + 36;
+      const bezelH = maxY - minY + 42;
 
       roundedRectPath(ctx, bezelX, bezelY, bezelW, bezelH, 18);
       ctx.fillStyle = '#2E1065';
@@ -1491,7 +1525,7 @@ function drawFrameForegroundDecor(ctx, frame, width, height, slots) {
         ctx.restore();
       });
       if (slots[0]) {
-        drawPillBadge(ctx, slots[0].x + slots[0].width - 42, slots[0].y + slot.height - 2, 'BESTIE ♡', '#3B82F6', '#FFFFFF', '#FFFFFF', 0.07);
+        drawPillBadge(ctx, slots[0].x + slots[0].width - 42, slots[0].y + slots[0].height - 2, 'BESTIE ♡', '#3B82F6', '#FFFFFF', '#FFFFFF', 0.07);
       }
       break;
     }

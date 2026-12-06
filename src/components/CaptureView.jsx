@@ -611,7 +611,17 @@ export default function CaptureView({
             <span className="text-[11px] text-muted">Bấm vào ô để thay / xóa từng tấm</span>
           </div>
 
-          <div className={`grid gap-2.5 ${totalShots === 2 ? 'grid-cols-2' : 'grid-cols-4'}`}>
+          <div
+            className={`grid gap-2.5 ${
+              totalShots === 1
+                ? 'mx-auto max-w-[180px] grid-cols-1'
+                : totalShots === 2
+                ? 'grid-cols-2'
+                : totalShots === 3 || totalShots === 6
+                ? 'grid-cols-3'
+                : 'grid-cols-4'
+            }`}
+          >
             {Array.from({ length: totalShots }).map((_, idx) => {
               const photo = photos[idx];
               return (

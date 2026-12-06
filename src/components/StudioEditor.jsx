@@ -12,7 +12,7 @@ import {
   Crown,
   Lock,
 } from 'lucide-react';
-import { FRAMES, FRAME_CATEGORIES, FILTERS, BEAUTY_PRESETS, STICKERS } from '../data/presets';
+import { LAYOUTS, FRAMES, FRAME_CATEGORIES, FILTERS, BEAUTY_PRESETS, STICKERS } from '../data/presets';
 import { computeLayoutMetrics, renderPhotoboothStrip } from '../utils/canvasRenderer';
 import { isVipFrame } from '../utils/vipAccess';
 
@@ -25,6 +25,7 @@ const TABS = [
 
 export default function StudioEditor({
   layout,
+  onSwitchLayout,
   photos,
   selectedFrame,
   onSelectFrame,
@@ -57,6 +58,8 @@ export default function StudioEditor({
 
   const metrics = computeLayoutMetrics(layout);
   const aspectRatio = `${metrics.canvasWidth} / ${metrics.canvasHeight}`;
+  const isWideLayout = metrics.canvasWidth / metrics.canvasHeight > 0.72;
+  const sameShotLayouts = LAYOUTS.filter((l) => l.shots === layout.shots);
   const isCurrentFrameLocked = isVipFrame(selectedFrame.id) && !vipStatus?.isVip;
 
   const filteredFrames =
@@ -150,7 +153,9 @@ export default function StudioEditor({
           <div
             ref={stageRef}
             onClick={() => setSelectedStickerId(null)}
-            className="relative w-full max-w-[270px] select-none overflow-hidden rounded-2xl shadow-studio ring-1 ring-black/5 sm:max-w-[320px]"
+            className={`relative w-full select-none overflow-hidden rounded-2xl shadow-studio ring-1 ring-black/5 ${
+              isWideLayout ? 'max-w-[330px] sm:max-w-[380px]' : 'max-w-[270px] sm:max-w-[320px]'
+            }`}
             style={{ aspectRatio }}
           >
             {previewSrc ? (
@@ -229,6 +234,34 @@ export default function StudioEditor({
           <div className="mt-4 min-h-[260px]">
             {activeTab === 'frame' && (
               <div>
+                {/* Đổi nhanh kiểu bố cục cùng số tấm (không cần chụp lại!) */}
+                {sameShotLayouts.length > 1 && onSwitchLayout && (
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-stone-200/80 bg-cream/70 px-3 py-2">
+                    <span className="text-[11px] font-bold text-muted">
+                      Đổi bố cục ({layout.shots} ảnh):
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {sameShotLayouts.map((item) => {
+                        const active = item.id === layout.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => onSwitchLayout(item)}
+                            className={`rounded-xl px-2.5 py-1 text-[11px] font-bold transition ${
+                              active
+                                ? 'bg-ink text-cream shadow-sm'
+                                : 'bg-white text-ink ring-1 ring-stone-200 hover:bg-sand/60'
+                            }`}
+                          >
+                            {item.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 <div className="mb-2.5 flex items-center justify-between">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-muted">
                     Kho Frame Gen Z ({filteredFrames.length}/{FRAMES.length} mẫu)

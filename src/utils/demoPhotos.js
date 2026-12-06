@@ -32,6 +32,20 @@ export function createDemoPhotos(count = 4) {
       sub: 'hynmsnap studio',
       accent: '#E11D48',
     },
+    {
+      bg: ['#EDE9FE', '#DDD6FE'],
+      title: 'POSE 05',
+      emoji: '🎀',
+      sub: 'Sweet memories',
+      accent: '#7C3AED',
+    },
+    {
+      bg: ['#DCFCE7', '#BBF7D0'],
+      title: 'POSE 06',
+      emoji: '✨',
+      sub: 'Besties forever',
+      accent: '#15803D',
+    },
   ];
 
   return Array.from({ length: count }, (_, idx) => {

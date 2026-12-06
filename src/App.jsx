@@ -324,6 +324,7 @@ export default function App() {
           {step === 'edit' && (
             <StudioEditor
               layout={selectedLayout}
+              onSwitchLayout={setSelectedLayout}
               photos={photos}
               selectedFrame={selectedFrame}
               onSelectFrame={setSelectedFrame}

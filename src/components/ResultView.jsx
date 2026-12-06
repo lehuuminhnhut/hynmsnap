@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Download,
   Film,
@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { MONETIZATION_CONFIG, getVietQrImageUrl } from '../data/monetization';
 import { BRAND_NAME } from '../data/presets';
+import { dataUrlToBlob, getBrowserEnvironment, getOpenInChromeUrl } from '../utils/inAppBrowser';
 
 export default function ResultView({
   finalImageUrl,
@@ -24,10 +25,13 @@ export default function ResultView({
   onBackToEdit,
   onStartFresh,
 }) {
+  const browserEnv = useMemo(() => getBrowserEnvironment(), []);
   const [viewMode, setViewMode] = useState('photo'); // 'photo' | 'video'
   const [showDonateModal, setShowDonateModal] = useState(false);
+  const [showInAppSaveModal, setShowInAppSaveModal] = useState(false);
   const [donateAmount, setDonateAmount] = useState(MONETIZATION_CONFIG.donate.defaultAmount);
   const [copiedAccount, setCopiedAccount] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [shareNote, setShareNote] = useState('');
 
   function handleOpenVideoTab() {
@@ -37,26 +41,93 @@ export default function ResultView({
     }
   }
 
-  function handleDownloadPhoto() {
+  async function handleDownloadPhoto() {
     if (!finalImageUrl) return;
+
+    const blob = dataUrlToBlob(finalImageUrl);
+    const filename = `${BRAND_NAME}-${Date.now()}.png`;
+
+    // Inside Messenger / Facebook / TikTok / Zalo in-app browser, <a download> is often blocked.
+    // 1) Try native OS Share Sheet first (lets user tap "Save Image" directly!)
+    // 2) Otherwise show the Fullscreen Long-Press Save modal so it NEVER fails silently!
+    if (browserEnv.isInApp) {
+      try {
+        const file = new File([blob], filename, { type: 'image/png' });
+        if (navigator.share && navigator.canShare?.({ files: [file] })) {
+          await navigator.share({
+            title: `Ảnh Photobooth ${BRAND_NAME}`,
+            files: [file],
+          });
+          return;
+        }
+      } catch {
+        // Fall through to long-press save modal
+      }
+
+      // Also attempt blob download in case this specific WebView allows it
+      try {
+        const blobUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+      } catch {
+        // Ignored; modal handles saving reliably
+      }
+
+      setShowInAppSaveModal(true);
+      return;
+    }
+
+    // Standard Chrome / Safari browser: Blob URL download is fast and reliable
+    const blobUrl = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.href = finalImageUrl;
-    link.download = `${BRAND_NAME}-${Date.now()}.png`;
+    link.href = blobUrl;
+    link.download = filename;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 8000);
   }
 
-  function handleDownloadVideo() {
+  async function handleDownloadVideo() {
     if (videoState.status === 'idle') {
       setViewMode('video');
       onGenerateVideo();
       return;
     }
     if (!videoState.url) return;
+
+    const ext = videoState.ext || 'mp4';
+    const filename = `${BRAND_NAME}-recap-${Date.now()}.${ext}`;
+
+    if (browserEnv.isInApp) {
+      try {
+        const res = await fetch(videoState.url);
+        const blob = await res.blob();
+        const file = new File([blob], filename, { type: blob.type || 'video/mp4' });
+        if (navigator.share && navigator.canShare?.({ files: [file] })) {
+          await navigator.share({
+            title: `Video Recap ${BRAND_NAME}`,
+            files: [file],
+          });
+          return;
+        }
+      } catch {
+        // Fall through
+      }
+      setShareNote(
+        `${browserEnv.appName} thường chặn tải video trực tiếp — hãy bấm "Mở Chrome" hoặc mở bằng Safari ở thanh vàng phía trên nhé!`
+      );
+      setTimeout(() => setShareNote(''), 6000);
+    }
+
     const link = document.createElement('a');
     link.href = videoState.url;
-    link.download = `${BRAND_NAME}-recap-${Date.now()}.${videoState.ext || 'mp4'}`;
+    link.download = filename;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -65,8 +136,7 @@ export default function ResultView({
   async function handleWebShare() {
     if (!finalImageUrl) return;
     try {
-      const res = await fetch(finalImageUrl);
-      const blob = await res.blob();
+      const blob = dataUrlToBlob(finalImageUrl);
       const file = new File([blob], `${BRAND_NAME}.png`, { type: 'image/png' });
 
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
@@ -77,8 +147,10 @@ export default function ResultView({
         });
       } else {
         handleDownloadPhoto();
-        setShareNote('Đã tải ảnh xuống! Bạn có thể đăng ngay lên TikTok / Story nhé.');
-        setTimeout(() => setShareNote(''), 3500);
+        if (!browserEnv.isInApp) {
+          setShareNote('Đã tải ảnh xuống! Bạn có thể đăng ngay lên TikTok / Story nhé.');
+          setTimeout(() => setShareNote(''), 3500);
+        }
       }
     } catch {
       // User cancelled share sheet
@@ -89,6 +161,12 @@ export default function ResultView({
     navigator.clipboard?.writeText(MONETIZATION_CONFIG.donate.accountNo).catch(() => {});
     setCopiedAccount(true);
     setTimeout(() => setCopiedAccount(false), 2000);
+  }
+
+  function handleCopyPageUrl() {
+    navigator.clipboard?.writeText(window.location.href).catch(() => {});
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2000);
   }
 
   return (
@@ -422,6 +500,74 @@ export default function ResultView({
                 {MONETIZATION_CONFIG.donate.accountName}
               </p>
               <p className="text-[10px] text-muted">{MONETIZATION_CONFIG.donate.branch}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Messenger / In-App Browser Long-Press Save Lightbox */}
+      {showInAppSaveModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          onClick={() => setShowInAppSaveModal(false)}
+        >
+          <div
+            className="relative max-h-[92vh] w-full max-w-sm overflow-y-auto rounded-3xl bg-white p-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setShowInAppSaveModal(false)}
+              className="absolute right-3.5 top-3.5 flex h-8 w-8 items-center justify-center rounded-full bg-sand text-ink hover:bg-stone-200"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <h3 className="pr-8 text-sm font-extrabold text-ink">
+              Lưu ảnh trên {browserEnv.appName || 'trình duyệt ứng dụng'}
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-muted">
+              {browserEnv.appName || 'Ứng dụng này'} chặn nút tải tự động. Bạn chỉ cần{' '}
+              <strong className="text-ink">nhấn giữ trực tiếp vào ảnh bên dưới (2 giây)</strong> → chọn{' '}
+              <strong className="text-ink">Lưu ảnh / Tải hình ảnh xuống</strong> nhé!
+            </p>
+
+            <div className="mt-3 overflow-hidden rounded-2xl border border-stone-200 bg-cream p-2">
+              {finalImageUrl && (
+                <img
+                  src={finalImageUrl}
+                  alt="Nhấn giữ để lưu ảnh Photobooth"
+                  className="mx-auto max-h-[52vh] w-auto rounded-xl object-contain shadow-sm"
+                />
+              )}
+            </div>
+
+            <div className="mt-3 flex flex-col gap-2">
+              {browserEnv.isAndroid ? (
+                <a
+                  href={getOpenInChromeUrl()}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl bg-ink py-3 text-xs font-bold text-cream"
+                >
+                  <span>Mở web bằng Chrome (tải 1 chạm)</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleCopyPageUrl}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl bg-ink py-3 text-xs font-bold text-cream"
+                >
+                  {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                  <span>{copiedLink ? 'Đã copy link — dán vào Safari nhé!' : 'Copy link để mở trên Safari'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowInAppSaveModal(false)}
+                className="w-full rounded-2xl border border-stone-200 py-2.5 text-xs font-bold text-ink hover:bg-sand/50"
+              >
+                Đóng
+              </button>
             </div>
           </div>
         </div>

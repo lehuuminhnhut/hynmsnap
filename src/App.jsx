@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import Header from './components/Header';
+import InAppBrowserBanner from './components/InAppBrowserBanner';
 import LandingView from './components/LandingView';
 import CaptureView from './components/CaptureView';
 import StudioEditor from './components/StudioEditor';
@@ -13,7 +14,7 @@ export default function App() {
   const [captureMode, setCaptureMode] = useState('camera'); // 'camera' | 'upload'
   const [selectedLayout, setSelectedLayout] = useState(LAYOUTS[0]);
   const [selectedFilter, setSelectedFilter] = useState(FILTERS[1]); // Seoul Soft default
-  const [selectedFrame, setSelectedFrame] = useState(FRAMES[0]); // Noel Đỏ Rượu featured default
+  const [selectedFrame, setSelectedFrame] = useState(FRAMES[0]); // Spotify Music featured default
   const [caption, setCaption] = useState(FRAMES[0].defaultCaption);
   const [showDate, setShowDate] = useState(true);
   const [captionFont, setCaptionFont] = useState('serif');
@@ -121,6 +122,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-cream text-ink">
+      <InAppBrowserBanner />
       <Header step={step} onResetHome={handleResetHome} />
 
       {step === 'landing' && (

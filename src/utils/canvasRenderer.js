@@ -1302,7 +1302,38 @@ function drawFrameForegroundDecor(ctx, frame, width, height, slots) {
   ctx.restore();
 }
 
-function drawCoverSource(ctx, source, x, y, w, h, radius, filterCss, borderColor, borderWidth, zoom = 1) {
+function buildCombinedFilter(baseFilterCss, beauty) {
+  const parts = [];
+  if (baseFilterCss && baseFilterCss !== 'none') parts.push(baseFilterCss);
+
+  const whiten = (beauty?.whiten || 0) / 100;
+  const rosy = (beauty?.rosy || 0) / 100;
+
+  if (whiten > 0) {
+    parts.push(`brightness(${(1 + whiten * 0.16).toFixed(3)})`);
+    parts.push(`contrast(${(1 - whiten * 0.06).toFixed(3)})`);
+  }
+  if (rosy > 0) {
+    parts.push(`saturate(${(1 + rosy * 0.14).toFixed(3)})`);
+  }
+
+  return parts.length > 0 ? parts.join(' ') : 'none';
+}
+
+function drawCoverSource(
+  ctx,
+  source,
+  x,
+  y,
+  w,
+  h,
+  radius,
+  filterCss,
+  borderColor,
+  borderWidth,
+  zoom = 1,
+  beauty = null
+) {
   ctx.save();
   roundedRectPath(ctx, x, y, w, h, radius);
   ctx.clip();
@@ -1328,11 +1359,53 @@ function drawCoverSource(ctx, source, x, y, w, h, radius, filterCss, borderColor
     const dx = x + (w - drawW) / 2;
     const dy = y + (h - drawH) / 2;
 
-    if (filterCss && filterCss !== 'none') {
-      ctx.filter = filterCss;
+    const combinedFilter = buildCombinedFilter(filterCss, beauty);
+    if (combinedFilter !== 'none') {
+      ctx.filter = combinedFilter;
     }
     ctx.drawImage(source, dx, dy, drawW, drawH);
+
+    // 1. Skin smoothing & Korean dreamy glow (soft-focus bloom blend)
+    const smooth = (beauty?.smooth || 0) / 100;
+    if (smooth > 0.01) {
+      ctx.save();
+      const blurPx = (2.5 + smooth * 4.5).toFixed(1);
+      ctx.filter =
+        combinedFilter !== 'none'
+          ? `${combinedFilter} blur(${blurPx}px) brightness(1.04)`
+          : `blur(${blurPx}px) brightness(1.04)`;
+      ctx.globalAlpha = smooth * 0.34;
+      ctx.globalCompositeOperation = 'screen';
+      ctx.drawImage(source, dx, dy, drawW, drawH);
+
+      // Gentle normal-mode smoothing veil to soften pores while preserving sharp details
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = smooth * 0.24;
+      ctx.drawImage(source, dx, dy, drawW, drawH);
+      ctx.restore();
+    }
+
     ctx.filter = 'none';
+
+    // 2. Subtle rosy peach studio blush veil
+    const rosy = (beauty?.rosy || 0) / 100;
+    if (rosy > 0.01) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'soft-light';
+      ctx.fillStyle = `rgba(255, 168, 198, ${(rosy * 0.32).toFixed(3)})`;
+      ctx.fillRect(x, y, w, h);
+      ctx.restore();
+    }
+
+    // 3. Subtle cool-milk brighten lift when whitening is high
+    const whiten = (beauty?.whiten || 0) / 100;
+    if (whiten > 0.15) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'soft-light';
+      ctx.fillStyle = `rgba(255, 252, 255, ${((whiten - 0.15) * 0.2).toFixed(3)})`;
+      ctx.fillRect(x, y, w, h);
+      ctx.restore();
+    }
   } else {
     ctx.fillStyle = '#E7E5E4';
     ctx.fillRect(x, y, w, h);
@@ -1609,7 +1682,7 @@ export function loadImage(src) {
  * - previewMode=false: 2x Retina PNG for crisp final download
  */
 export async function renderPhotoboothStrip(photoUrls, options) {
-  const { layout, frame, filter, caption, showDate, captionFont, stickers, previewMode = false } = options;
+  const { layout, frame, filter, beauty, caption, showDate, captionFont, stickers, previewMode = false } = options;
   const { canvasWidth, canvasHeight, slots } = computeLayoutMetrics(layout);
   const scale = previewMode ? 1 : 2;
 
@@ -1638,7 +1711,9 @@ export async function renderPhotoboothStrip(photoUrls, options) {
         frame.photoRadius,
         filter.css,
         frame.photoBorderColor,
-        frame.photoBorderWidth
+        frame.photoBorderWidth,
+        1.0,
+        beauty
       );
     }
   });
@@ -1681,7 +1756,7 @@ export async function generateRecapVideo(photoUrls, motionFrames, options, onPro
     throw new Error('Trình duyệt này chưa hỗ trợ xuất Video Recap. Hãy mở bằng Safari hoặc Chrome nhé!');
   }
 
-  const { layout, frame, filter, caption, showDate, captionFont, stickers } = options;
+  const { layout, frame, filter, beauty, caption, showDate, captionFont, stickers } = options;
   const { canvasWidth, canvasHeight, slots } = computeLayoutMetrics(layout);
 
   const canvas = document.createElement('canvas');
@@ -1760,7 +1835,8 @@ export async function generateRecapVideo(photoUrls, motionFrames, options, onPro
             filter.css,
             frame.photoBorderColor,
             frame.photoBorderWidth,
-            1.0
+            1.0,
+            beauty
           );
         }
       } else if (idx === activeShotIdx && !inFinale) {
@@ -1782,7 +1858,8 @@ export async function generateRecapVideo(photoUrls, motionFrames, options, onPro
               filter.css,
               '#FFFFFF',
               Math.max(3, frame.photoBorderWidth),
-              1.0
+              1.0,
+              beauty
             );
           } else if (staticImg) {
             // Smooth pose-in zoom for uploaded static photos
@@ -1798,7 +1875,8 @@ export async function generateRecapVideo(photoUrls, motionFrames, options, onPro
               filter.css,
               '#FFFFFF',
               Math.max(3, frame.photoBorderWidth),
-              zoom
+              zoom,
+              beauty
             );
           }
 
@@ -1832,7 +1910,8 @@ export async function generateRecapVideo(photoUrls, motionFrames, options, onPro
               filter.css,
               frame.photoBorderColor,
               frame.photoBorderWidth,
-              1.0
+              1.0,
+              beauty
             );
           }
           ctx.save();

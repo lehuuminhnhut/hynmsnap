@@ -5,7 +5,7 @@ import LandingView from './components/LandingView';
 import CaptureView from './components/CaptureView';
 import StudioEditor from './components/StudioEditor';
 import ResultView from './components/ResultView';
-import { LAYOUTS, FILTERS, FRAMES } from './data/presets';
+import { LAYOUTS, FILTERS, FRAMES, DEFAULT_BEAUTY } from './data/presets';
 import { renderPhotoboothStrip, generateRecapVideo } from './utils/canvasRenderer';
 import { createDemoPhotos } from './utils/demoPhotos';
 
@@ -14,6 +14,7 @@ export default function App() {
   const [captureMode, setCaptureMode] = useState('camera'); // 'camera' | 'upload'
   const [selectedLayout, setSelectedLayout] = useState(LAYOUTS[0]);
   const [selectedFilter, setSelectedFilter] = useState(FILTERS[1]); // Seoul Soft default
+  const [beauty, setBeauty] = useState(DEFAULT_BEAUTY);
   const [selectedFrame, setSelectedFrame] = useState(FRAMES[0]); // Spotify Music featured default
   const [caption, setCaption] = useState(FRAMES[0].defaultCaption);
   const [showDate, setShowDate] = useState(true);
@@ -76,6 +77,7 @@ export default function App() {
         layout: selectedLayout,
         frame: selectedFrame,
         filter: selectedFilter,
+        beauty,
         caption,
         showDate,
         captionFont,
@@ -99,6 +101,7 @@ export default function App() {
           layout: selectedLayout,
           frame: selectedFrame,
           filter: selectedFilter,
+          beauty,
           caption,
           showDate,
           captionFont,
@@ -118,7 +121,7 @@ export default function App() {
         progress: 0,
       });
     }
-  }, [photos, motionFrames, selectedLayout, selectedFrame, selectedFilter, caption, showDate, captionFont, stickers]);
+  }, [photos, motionFrames, selectedLayout, selectedFrame, selectedFilter, beauty, caption, showDate, captionFont, stickers]);
 
   return (
     <div className="min-h-screen bg-cream text-ink">
@@ -158,6 +161,8 @@ export default function App() {
           onSelectFrame={setSelectedFrame}
           selectedFilter={selectedFilter}
           onSelectFilter={setSelectedFilter}
+          beauty={beauty}
+          onChangeBeauty={setBeauty}
           caption={caption}
           onChangeCaption={setCaption}
           showDate={showDate}

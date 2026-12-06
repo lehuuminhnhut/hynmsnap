@@ -10,12 +10,12 @@ import {
   Loader2,
   Sparkles,
 } from 'lucide-react';
-import { FRAMES, FRAME_CATEGORIES, FILTERS, STICKERS } from '../data/presets';
+import { FRAMES, FRAME_CATEGORIES, FILTERS, BEAUTY_PRESETS, STICKERS } from '../data/presets';
 import { computeLayoutMetrics, renderPhotoboothStrip } from '../utils/canvasRenderer';
 
 const TABS = [
   { id: 'frame', label: 'Frame', icon: Palette },
-  { id: 'filter', label: 'Màu ảnh', icon: Sliders },
+  { id: 'filter', label: 'Làm đẹp', icon: Sliders },
   { id: 'text', label: 'Chữ & Ngày', icon: Type },
   { id: 'sticker', label: 'Sticker', icon: Smile },
 ];
@@ -27,6 +27,8 @@ export default function StudioEditor({
   onSelectFrame,
   selectedFilter,
   onSelectFilter,
+  beauty,
+  onChangeBeauty,
   caption,
   onChangeCaption,
   showDate,
@@ -60,6 +62,7 @@ export default function StudioEditor({
         layout,
         frame: selectedFrame,
         filter: selectedFilter,
+        beauty,
         caption,
         showDate,
         captionFont,
@@ -70,13 +73,13 @@ export default function StudioEditor({
           if (active) setPreviewSrc(url);
         })
         .catch(() => {});
-    }, 20);
+    }, 25);
 
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [photos, layout, selectedFrame, selectedFilter, caption, showDate, captionFont]);
+  }, [photos, layout, selectedFrame, selectedFilter, beauty, caption, showDate, captionFont]);
 
   function handleAddSticker(label) {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -186,7 +189,7 @@ export default function StudioEditor({
           <p className="mt-2.5 text-center text-[11px] text-muted">
             {stickers.length > 0
               ? 'Chạm giữ vào sticker để kéo · Lướt vùng khác để cuộn trang'
-              : 'Lướt xuống dưới để chọn 26 mẫu Frame, chỉnh màu & dán sticker'}
+              : 'Lướt xuống để chọn 24 Frame, bật Làm đẹp mịn da & dán sticker'}
           </p>
         </div>
 
@@ -285,30 +288,126 @@ export default function StudioEditor({
             )}
 
             {activeTab === 'filter' && (
-              <div>
-                <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-muted">
-                  Chỉnh bộ lọc màu Hàn Quốc
-                </h3>
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                  {FILTERS.map((f) => {
-                    const active = f.id === selectedFilter.id;
-                    return (
-                      <button
-                        key={f.id}
-                        type="button"
-                        onClick={() => onSelectFilter(f)}
-                        className={`flex items-center gap-3 rounded-2xl border p-3 text-left transition ${
-                          active ? 'border-ink bg-ink text-cream' : 'border-stone-200 bg-white text-ink hover:bg-sand/40'
-                        }`}
-                      >
-                        <span
-                          className="h-8 w-8 shrink-0 rounded-full border border-black/10"
-                          style={{ background: f.swatch }}
-                        />
-                        <span className="text-xs font-bold">{f.name}</span>
-                      </button>
-                    );
-                  })}
+              <div className="space-y-5">
+                {/* Beauty Retouch Section */}
+                <div className="rounded-2xl border border-rose-200/70 bg-gradient-to-br from-blush/40 to-cream/70 p-3.5">
+                  <div className="mb-2.5 flex items-center justify-between">
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-ink">
+                      ✨ Làm đẹp chuẩn tiệm Hàn
+                    </h3>
+                    <span className="text-[11px] font-semibold text-roseaccent">Áp dụng cả Ảnh &amp; Video</span>
+                  </div>
+
+                  {/* 1-Tap Beauty Presets */}
+                  <div className="mb-3.5 grid grid-cols-4 gap-1.5">
+                    {BEAUTY_PRESETS.map((preset) => {
+                      const isMatch =
+                        beauty.smooth === preset.values.smooth &&
+                        beauty.whiten === preset.values.whiten &&
+                        beauty.rosy === preset.values.rosy;
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => onChangeBeauty({ ...preset.values })}
+                          className={`rounded-xl border px-2 py-2 text-[11px] font-bold transition ${
+                            isMatch
+                              ? 'border-ink bg-ink text-cream shadow-sm'
+                              : 'border-stone-200 bg-white text-ink hover:bg-sand/50'
+                          }`}
+                        >
+                          {preset.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* 3 Precision Beauty Sliders */}
+                  <div className="space-y-2.5">
+                    <label className="block text-xs">
+                      <div className="mb-1 flex items-center justify-between font-semibold text-ink">
+                        <span>🫧 Mịn da &amp; Căng bóng</span>
+                        <span className="font-mono text-[11px] text-muted">{beauty.smooth}%</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        step="5"
+                        value={beauty.smooth}
+                        onChange={(e) =>
+                          onChangeBeauty((prev) => ({ ...prev, smooth: parseInt(e.target.value, 10) }))
+                        }
+                        className="w-full accent-roseaccent"
+                      />
+                    </label>
+
+                    <label className="block text-xs">
+                      <div className="mb-1 flex items-center justify-between font-semibold text-ink">
+                        <span>🤍 Trắng sáng da</span>
+                        <span className="font-mono text-[11px] text-muted">{beauty.whiten}%</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        step="5"
+                        value={beauty.whiten}
+                        onChange={(e) =>
+                          onChangeBeauty((prev) => ({ ...prev, whiten: parseInt(e.target.value, 10) }))
+                        }
+                        className="w-full accent-roseaccent"
+                      />
+                    </label>
+
+                    <label className="block text-xs">
+                      <div className="mb-1 flex items-center justify-between font-semibold text-ink">
+                        <span>🎀 Hồng hào &amp; Má hồng</span>
+                        <span className="font-mono text-[11px] text-muted">{beauty.rosy}%</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        step="5"
+                        value={beauty.rosy}
+                        onChange={(e) =>
+                          onChangeBeauty((prev) => ({ ...prev, rosy: parseInt(e.target.value, 10) }))
+                        }
+                        className="w-full accent-roseaccent"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                {/* Color Filters Grid */}
+                <div>
+                  <h3 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-muted">
+                    Bộ lọc màu ({FILTERS.length} màu trend)
+                  </h3>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {FILTERS.map((f) => {
+                      const active = f.id === selectedFilter.id;
+                      return (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => onSelectFilter(f)}
+                          className={`flex items-center gap-2.5 rounded-2xl border p-2.5 text-left transition ${
+                            active
+                              ? 'border-ink bg-ink text-cream'
+                              : 'border-stone-200 bg-white text-ink hover:bg-sand/40'
+                          }`}
+                        >
+                          <span
+                            className="h-7 w-7 shrink-0 rounded-full border border-black/10"
+                            style={{ background: f.swatch }}
+                          />
+                          <span className="truncate text-xs font-bold">{f.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             )}

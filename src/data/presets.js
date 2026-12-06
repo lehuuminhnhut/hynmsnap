@@ -48,6 +48,19 @@ export const LAYOUTS = [
   },
 ];
 
+export const DEFAULT_BEAUTY = {
+  smooth: 35,
+  whiten: 25,
+  rosy: 20,
+};
+
+export const BEAUTY_PRESETS = [
+  { id: 'off', name: 'Tắt', values: { smooth: 0, whiten: 0, rosy: 0 } },
+  { id: 'korean', name: 'Mịn Hàn ✨', values: { smooth: 45, whiten: 35, rosy: 25 } },
+  { id: 'glass', name: 'Căng bóng 🫧', values: { smooth: 70, whiten: 50, rosy: 20 } },
+  { id: 'rosy', name: 'Hồng đào 🎀', values: { smooth: 55, whiten: 40, rosy: 65 } },
+];
+
 export const FILTERS = [
   {
     id: 'original',
@@ -66,6 +79,30 @@ export const FILTERS = [
     name: 'Haru Milk',
     css: 'brightness(1.1) contrast(0.9) saturate(0.92)',
     swatch: 'linear-gradient(135deg, #FFFBEB, #FEF3C7)',
+  },
+  {
+    id: 'peach-soda',
+    name: 'Đào Sữa',
+    css: 'brightness(1.07) contrast(0.94) saturate(1.16) sepia(0.08)',
+    swatch: 'linear-gradient(135deg, #FFE4E6, #FDA4AF)',
+  },
+  {
+    id: 'clear-blue',
+    name: 'Trong Trẻo',
+    css: 'brightness(1.08) contrast(1.02) saturate(0.95) hue-rotate(-4deg)',
+    swatch: 'linear-gradient(135deg, #E0F2FE, #93C5FD)',
+  },
+  {
+    id: 'retro-ccd',
+    name: 'CCD 2000s',
+    css: 'brightness(1.03) contrast(1.12) saturate(1.12) sepia(0.14)',
+    swatch: 'linear-gradient(135deg, #A7F3D0, #60A5FA)',
+  },
+  {
+    id: 'soft-dream',
+    name: 'Thanh Xuân',
+    css: 'brightness(1.09) contrast(0.88) saturate(1.05)',
+    swatch: 'linear-gradient(135deg, #EDE9FE, #FCE7F3)',
   },
   {
     id: 'vintage',

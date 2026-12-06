@@ -216,7 +216,7 @@ export default function ResultView({
         {/* Left: Exported Photo / Video Preview */}
         <div className="flex flex-col items-center lg:col-span-6">
           {/* Toggle Photo / Video Recap */}
-          {hasSourcePhotos && (
+          {(hasSourcePhotos || videoState.status === 'ready') && (
             <div className="mb-4 inline-flex rounded-2xl bg-sand p-1">
               <button
                 type="button"
@@ -319,12 +319,16 @@ export default function ResultView({
                       {openingChrome ? (
                         <>
                           <Loader2 className="h-4 w-4 animate-spin" />
-                          <span>Đang mang ảnh sang Chrome...</span>
+                          <span>Đang mang {videoState.status === 'ready' ? 'ảnh & Video' : 'ảnh'} sang Chrome...</span>
                         </>
                       ) : (
                         <>
                           <ExternalLink className="h-4 w-4" />
-                          <span>Mở sang Chrome để tải ảnh về máy</span>
+                          <span>
+                            {videoState.status === 'ready'
+                              ? 'Mở sang Chrome để tải Ảnh & Video'
+                              : 'Mở sang Chrome để tải ảnh về máy'}
+                          </span>
                         </>
                       )}
                     </button>
@@ -341,6 +345,38 @@ export default function ResultView({
                     </button>
                   )}
 
+                  {hasSourcePhotos && (
+                    <button
+                      type="button"
+                      disabled={videoState.status === 'loading'}
+                      onClick={() => {
+                        if (videoState.status === 'ready' && browserEnv.isAndroid && onOpenChromeWithPhoto) {
+                          onOpenChromeWithPhoto();
+                        } else {
+                          handleOpenVideoTab();
+                        }
+                      }}
+                      className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-ink bg-white px-5 py-3 text-sm font-bold text-ink transition hover:bg-sand/50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {videoState.status === 'loading' ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <span>Đang dựng Video Recap ({videoState.progress || 0}%)...</span>
+                        </>
+                      ) : videoState.status === 'ready' ? (
+                        <>
+                          <Film className="h-4 w-4" />
+                          <span>Video Recap đã xong · Mở Chrome để tải</span>
+                        </>
+                      ) : (
+                        <>
+                          <Film className="h-4 w-4" />
+                          <span>Tạo Video Recap từng khung (kiểu tiệm Hàn)</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+
                   <button
                     type="button"
                     onClick={() => setShowInAppSaveModal(true)}
@@ -351,41 +387,43 @@ export default function ResultView({
                   </button>
                 </>
               ) : (
-                <button
-                  type="button"
-                  disabled={preparingDownload}
-                  onClick={handleDownloadPhoto}
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl bg-ink px-5 py-3.5 text-sm font-bold text-cream shadow-sm transition hover:bg-stone-800 active:scale-[0.99] disabled:opacity-60"
-                >
-                  <Download className="h-4 w-4" />
-                  <span>Tải Ảnh PNG chất lượng cao</span>
-                </button>
-              )}
+                <>
+                  <button
+                    type="button"
+                    disabled={preparingDownload}
+                    onClick={handleDownloadPhoto}
+                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-ink px-5 py-3.5 text-sm font-bold text-cream shadow-sm transition hover:bg-stone-800 active:scale-[0.99] disabled:opacity-60"
+                  >
+                    <Download className="h-4 w-4" />
+                    <span>Tải Ảnh PNG chất lượng cao</span>
+                  </button>
 
-              {hasSourcePhotos && !browserEnv.isInApp && (
-                <button
-                  type="button"
-                  disabled={videoState.status === 'loading' || preparingVideoDownload}
-                  onClick={handleDownloadVideo}
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-ink bg-white px-5 py-3 text-sm font-bold text-ink transition hover:bg-sand/50 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {videoState.status === 'loading' ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Đang dựng Video Recap ({videoState.progress || 0}%)...</span>
-                    </>
-                  ) : videoState.status === 'ready' ? (
-                    <>
-                      <Film className="h-4 w-4" />
-                      <span>Tải Video Recap động (.{videoState.ext || 'mp4'})</span>
-                    </>
-                  ) : (
-                    <>
-                      <Film className="h-4 w-4" />
-                      <span>Tạo Video Recap từng khung (kiểu tiệm Hàn)</span>
-                    </>
+                  {(hasSourcePhotos || videoState.status === 'ready') && (
+                    <button
+                      type="button"
+                      disabled={videoState.status === 'loading' || preparingVideoDownload}
+                      onClick={handleDownloadVideo}
+                      className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-ink bg-white px-5 py-3 text-sm font-bold text-ink transition hover:bg-sand/50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {videoState.status === 'loading' ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <span>Đang dựng Video Recap ({videoState.progress || 0}%)...</span>
+                        </>
+                      ) : videoState.status === 'ready' ? (
+                        <>
+                          <Film className="h-4 w-4" />
+                          <span>Tải Video Recap động (.{videoState.ext || 'mp4'})</span>
+                        </>
+                      ) : (
+                        <>
+                          <Film className="h-4 w-4" />
+                          <span>Tạo Video Recap từng khung (kiểu tiệm Hàn)</span>
+                        </>
+                      )}
+                    </button>
                   )}
-                </button>
+                </>
               )}
 
               <div className={`grid gap-2 pt-1 ${hasSourcePhotos ? 'grid-cols-3' : 'grid-cols-2'}`}>

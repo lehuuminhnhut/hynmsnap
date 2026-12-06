@@ -33,10 +33,12 @@ export default function App() {
   const [finalImageUrl, setFinalImageUrl] = useState('');
   const [videoState, setVideoState] = useState({ status: 'idle', url: '', ext: 'mp4', error: '', progress: 0 });
 
-  // Khi được chuyển từ Messenger / Zalo sang Chrome kèm ?saved=<url>, tự động khôi phục đúng tấm ảnh vừa chụp!
+  // Khi được chuyển từ Messenger / Zalo sang Chrome kèm ?saved=... (& ?savedVideo=...), tự động khôi phục cả Ảnh & Video Recap!
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const savedUrl = params.get('saved');
+    const savedVideoUrl = params.get('savedVideo');
+    const savedExt = params.get('ext') || 'mp4';
     const shouldAutoDl = params.get('autodl') === '1';
 
     if (!savedUrl || !savedUrl.startsWith('https://')) return;
@@ -44,13 +46,25 @@ export default function App() {
     let cancelled = false;
     setRestoringPhoto(true);
 
-    fetchSavedPhotoAsDataUrl(savedUrl)
-      .then((dataUrl) => {
+    const tasks = [
+      fetchSavedPhotoAsDataUrl(savedUrl),
+      savedVideoUrl && savedVideoUrl.startsWith('https://')
+        ? fetch(savedVideoUrl, { mode: 'cors' })
+            .then((r) => (r.ok ? r.blob() : null))
+            .then((blob) => (blob ? URL.createObjectURL(blob) : ''))
+            .catch(() => '')
+        : Promise.resolve(''),
+    ];
+
+    Promise.all(tasks)
+      .then(([dataUrl, localVideoUrl]) => {
         if (cancelled) return;
         setFinalImageUrl(dataUrl);
+        if (localVideoUrl) {
+          setVideoState({ status: 'ready', url: localVideoUrl, ext: savedExt, error: '', progress: 100 });
+        }
         setAutoDownloadFlag(shouldAutoDl);
         setStep('result');
-        // Xóa query ?saved khỏi thanh địa chỉ cho gọn
         const cleanPath = `${window.location.origin}${window.location.pathname}`;
         window.history.replaceState({}, '', cleanPath);
       })
@@ -132,13 +146,12 @@ export default function App() {
   }
 
   /**
-   * Mở trang sang Chrome NHƯNG vẫn giữ nguyên ảnh vừa chụp (và tự tải xuống ngay trên Chrome)!
+   * Mở trang sang Chrome NHƯNG vẫn giữ nguyên ảnh (và Video Recap nếu đã tạo) để tải về máy!
    */
   const handleOpenChromeWithPhoto = useCallback(async () => {
     setOpeningChrome(true);
     try {
       let imageToTransfer = finalImageUrl;
-      // Nếu đang ở màn hình StudioEditor mà khách bấm Mở Chrome, render nhanh ảnh hiện tại để mang theo luôn
       if (!imageToTransfer && photos.filter(Boolean).length === selectedLayout.shots) {
         imageToTransfer = await renderPhotoboothStrip(photos, {
           layout: selectedLayout,
@@ -155,9 +168,23 @@ export default function App() {
       }
 
       if (imageToTransfer) {
-        const tempHttpsUrl = await createTemporaryHttpsUrl(imageToTransfer, `hynmsnap-${Date.now()}.png`);
+        const uploadTasks = [
+          createTemporaryHttpsUrl(imageToTransfer, `hynmsnap-${Date.now()}.png`),
+          videoState.status === 'ready' && videoState.url
+            ? createTemporaryHttpsUrl(videoState.url, `hynmsnap-recap-${Date.now()}.${videoState.ext || 'mp4'}`).catch(
+                () => ''
+              )
+            : Promise.resolve(''),
+        ];
+
+        const [tempPhotoUrl, tempVideoUrl] = await Promise.all(uploadTasks);
         const base = `${window.location.origin}${window.location.pathname}`;
-        const handoffUrl = `${base}?saved=${encodeURIComponent(tempHttpsUrl)}&autodl=1`;
+        const query = new URLSearchParams({ saved: tempPhotoUrl, autodl: '1' });
+        if (tempVideoUrl) {
+          query.set('savedVideo', tempVideoUrl);
+          query.set('ext', videoState.ext || 'mp4');
+        }
+        const handoffUrl = `${base}?${query.toString()}`;
         window.location.href = getOpenInChromeUrl(handoffUrl);
       } else {
         window.location.href = getOpenInChromeUrl();
@@ -167,7 +194,19 @@ export default function App() {
     } finally {
       setTimeout(() => setOpeningChrome(false), 1500);
     }
-  }, [finalImageUrl, photos, selectedLayout, selectedFrame, selectedFilter, beauty, caption, showDate, captionFont, stickers]);
+  }, [
+    finalImageUrl,
+    videoState,
+    photos,
+    selectedLayout,
+    selectedFrame,
+    selectedFilter,
+    beauty,
+    caption,
+    showDate,
+    captionFont,
+    stickers,
+  ]);
 
   const handleGenerateVideo = useCallback(async () => {
     setVideoState({ status: 'loading', url: '', ext: 'mp4', error: '', progress: 5 });

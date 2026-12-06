@@ -1,6 +1,6 @@
 /**
- * Nhận diện trình duyệt nhúng trong ứng dụng (Messenger, Facebook, TikTok, Instagram, Zalo...)
- * nơi mà <a download> thường bị chặn tải file trực tiếp.
+ * Nhận diện toàn diện trình duyệt nhúng trong ứng dụng
+ * (Messenger, Facebook, TikTok, Instagram, Zalo, Android WebView `; wv)`...)
  */
 export function getBrowserEnvironment() {
   if (typeof navigator === 'undefined') {
@@ -12,11 +12,12 @@ export function getBrowserEnvironment() {
   const isIOS = /iPhone|iPad|iPod/i.test(ua);
 
   let appName = '';
-  if (/FBAN|FBAV|FB_IAB|FBIOS|Messenger/i.test(ua)) appName = 'Messenger / Facebook';
+  if (/FBAN|FBAV|FB_IAB|FBIOS|FB4A|Messenger|Orca/i.test(ua)) appName = 'Messenger / Facebook';
   else if (/BytedanceWebview|TikTok|musical_ly/i.test(ua)) appName = 'TikTok';
   else if (/Instagram/i.test(ua)) appName = 'Instagram';
   else if (/Zalo/i.test(ua)) appName = 'Zalo';
-  else if (/Line\/|MicroMessenger/i.test(ua)) appName = 'trình duyệt ứng dụng';
+  else if (/Line\/|MicroMessenger/i.test(ua)) appName = 'ứng dụng chat';
+  else if (/;\s*wv\)|\bWebView\b/i.test(ua)) appName = 'trình duyệt trong app';
 
   return {
     isInApp: Boolean(appName),
@@ -27,14 +28,15 @@ export function getBrowserEnvironment() {
 }
 
 /**
- * Tạo Android Intent URL để bật thẳng trang hiện tại trong Google Chrome (bỏ qua WebView Messenger/FB)
+ * Tạo Android Intent URL để bật thẳng trang hiện tại ra Google Chrome / trình duyệt ngoài
  */
 export function getOpenInChromeUrl() {
   if (typeof window === 'undefined') return '';
   const currentUrl = window.location.href;
   const cleanUrl = currentUrl.replace(/^https?:\/\//, '');
   const scheme = window.location.protocol.replace(':', '') || 'https';
-  return `intent://${cleanUrl}#Intent;scheme=${scheme};package=com.android.chrome;end`;
+  const fallback = encodeURIComponent(currentUrl);
+  return `intent://${cleanUrl}#Intent;scheme=${scheme};package=com.android.chrome;S.browser_fallback_url=${fallback};end`;
 }
 
 export function dataUrlToBlob(dataUrl) {

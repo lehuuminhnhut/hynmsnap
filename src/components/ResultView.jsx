@@ -29,6 +29,7 @@ export default function ResultView({
   const [viewMode, setViewMode] = useState('photo'); // 'photo' | 'video'
   const [showDonateModal, setShowDonateModal] = useState(false);
   const [showInAppSaveModal, setShowInAppSaveModal] = useState(false);
+  const [cleanFullscreen, setCleanFullscreen] = useState(false);
   const [donateAmount, setDonateAmount] = useState(MONETIZATION_CONFIG.donate.defaultAmount);
   const [copiedAccount, setCopiedAccount] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -47,9 +48,9 @@ export default function ResultView({
     const blob = dataUrlToBlob(finalImageUrl);
     const filename = `${BRAND_NAME}-${Date.now()}.png`;
 
-    // Inside Messenger / Facebook / TikTok / Zalo in-app browser, <a download> is often blocked.
-    // 1) Try native OS Share Sheet first (lets user tap "Save Image" directly!)
-    // 2) Otherwise show the Fullscreen Long-Press Save modal so it NEVER fails silently!
+    // Inside Messenger / Facebook / TikTok / Zalo / WebView, <a download> is blocked by Android/iOS WebView.
+    // 1) Try native OS Share Sheet first (user can tap "Save Image" / "Lưu vào ảnh")
+    // 2) Immediately open the Save Lightbox so the user ALWAYS gets a working way to save!
     if (browserEnv.isInApp) {
       try {
         const file = new File([blob], filename, { type: 'image/png' });
@@ -61,36 +62,27 @@ export default function ResultView({
           return;
         }
       } catch {
-        // Fall through to long-press save modal
+        // User dismissed or WebView blocked share; open lightbox
       }
-
-      // Also attempt blob download in case this specific WebView allows it
-      try {
-        const blobUrl = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = blobUrl;
-        link.download = filename;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
-      } catch {
-        // Ignored; modal handles saving reliably
-      }
-
       setShowInAppSaveModal(true);
       return;
     }
 
-    // Standard Chrome / Safari browser: Blob URL download is fast and reliable
-    const blobUrl = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = blobUrl;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 8000);
+    // Standard Chrome / Safari browser: Blob URL download + visible status note
+    try {
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 8000);
+      setShareNote('Đang tải ảnh PNG về máy... Nếu không thấy tải xuống, bấm "Cách lưu khác" bên dưới nhé!');
+      setTimeout(() => setShareNote(''), 5000);
+    } catch {
+      setShowInAppSaveModal(true);
+    }
   }
 
   async function handleDownloadVideo() {
@@ -120,9 +112,10 @@ export default function ResultView({
         // Fall through
       }
       setShareNote(
-        `${browserEnv.appName} thường chặn tải video trực tiếp — hãy bấm "Mở Chrome" hoặc mở bằng Safari ở thanh vàng phía trên nhé!`
+        `${browserEnv.appName} chặn tải video trực tiếp — hãy bấm "Mở Chrome" (hoặc mở bằng Safari) ở thanh vàng trên cùng nhé!`
       );
       setTimeout(() => setShareNote(''), 6000);
+      return;
     }
 
     const link = document.createElement('a');
@@ -146,11 +139,7 @@ export default function ResultView({
           files: [file],
         });
       } else {
-        handleDownloadPhoto();
-        if (!browserEnv.isInApp) {
-          setShareNote('Đã tải ảnh xuống! Bạn có thể đăng ngay lên TikTok / Story nhé.');
-          setTimeout(() => setShareNote(''), 3500);
-        }
+        setShowInAppSaveModal(true);
       }
     } catch {
       // User cancelled share sheet
@@ -250,8 +239,15 @@ export default function ResultView({
           )}
 
           <p className="mt-3 max-w-xs text-center text-[11px] leading-relaxed text-muted">
-            Mẹo cho iPhone / TikTok: Nếu nút tải không tự lưu vào Thư viện, bạn chỉ cần{' '}
-            <strong className="text-ink">nhấn giữ trực tiếp vào ảnh</strong> rồi chọn <em>Lưu vào Ảnh</em>.
+            Mẹo cho Messenger / TikTok / iPhone: Nếu nút tải bị ứng dụng chặn, bấm{' '}
+            <button
+              type="button"
+              onClick={() => setShowInAppSaveModal(true)}
+              className="font-bold text-ink underline underline-offset-2"
+            >
+              Cách lưu khác / Xem toàn màn hình
+            </button>{' '}
+            hoặc mở link trên Chrome/Safari.
           </p>
         </div>
 
@@ -264,6 +260,25 @@ export default function ResultView({
             </span>
             <h2 className="mt-2.5 text-lg font-extrabold text-ink">Lưu ảnh &amp; khoe lên Story thôi!</h2>
 
+            {browserEnv.isInApp && (
+              <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
+                <p className="font-bold">⚠️ Đang mở bằng {browserEnv.appName}</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-amber-900">
+                  Trình duyệt Messenger/App chặn nút tải file. Bấm nút <strong>Lưu ảnh</strong> bên dưới để mở ảnh
+                  sạch (nhấn giữ / chụp màn hình) hoặc bấm <strong>Mở Chrome</strong> để tải file PNG 1 chạm!
+                </p>
+                {browserEnv.isAndroid && (
+                  <a
+                    href={getOpenInChromeUrl()}
+                    className="mt-2 inline-flex items-center gap-1 rounded-xl bg-amber-950 px-3 py-1.5 text-[11px] font-bold text-amber-50"
+                  >
+                    <span>Mở ngay bằng Chrome</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+              </div>
+            )}
+
             <div className="mt-4 space-y-2.5">
               <button
                 type="button"
@@ -271,7 +286,7 @@ export default function ResultView({
                 className="flex w-full items-center justify-center gap-2 rounded-2xl bg-ink px-5 py-3.5 text-sm font-bold text-cream shadow-sm transition hover:bg-stone-800 active:scale-[0.99]"
               >
                 <Download className="h-4 w-4" />
-                <span>Tải Ảnh PNG chất lượng cao</span>
+                <span>{browserEnv.isInApp ? 'Lưu Ảnh PNG (Chế độ Messenger)' : 'Tải Ảnh PNG chất lượng cao'}</span>
               </button>
 
               <button
@@ -537,18 +552,25 @@ export default function ResultView({
                 <img
                   src={finalImageUrl}
                   alt="Nhấn giữ để lưu ảnh Photobooth"
-                  className="mx-auto max-h-[52vh] w-auto rounded-xl object-contain shadow-sm"
+                  className="mx-auto max-h-[50vh] w-auto rounded-xl object-contain shadow-sm"
                 />
               )}
             </div>
 
             <div className="mt-3 flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => setCleanFullscreen(true)}
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl bg-roseaccent py-3 text-xs font-bold text-white shadow-sm"
+              >
+                <span>Mở ảnh sạch toàn màn hình (chụp màn hình)</span>
+              </button>
               {browserEnv.isAndroid ? (
                 <a
                   href={getOpenInChromeUrl()}
                   className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl bg-ink py-3 text-xs font-bold text-cream"
                 >
-                  <span>Mở web bằng Chrome (tải 1 chạm)</span>
+                  <span>Mở web bằng Chrome (tải file 1 chạm)</span>
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               ) : (
@@ -570,6 +592,20 @@ export default function ResultView({
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Clean Fullscreen View (zero UI clutter for instant screenshot or long-press) */}
+      {cleanFullscreen && finalImageUrl && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black p-2"
+          onClick={() => setCleanFullscreen(false)}
+        >
+          <img
+            src={finalImageUrl}
+            alt="Ảnh Photobooth toàn màn hình"
+            className="max-h-full max-w-full object-contain"
+          />
         </div>
       )}
     </main>

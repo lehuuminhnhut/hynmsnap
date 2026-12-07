@@ -1,0 +1,88 @@
+name: Build & Publish hynmsnap Android APK
+
+on:
+  push:
+    branches: ['main']
+    paths:
+      - 'android-app/**'
+      - '.github/workflows/build-android-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: 'android-apk'
+  cancel-in-progress: true
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Prepare Release Keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          K_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          K_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          KS_PATH="${{ runner.temp }}/hynmsnap-release.jks"
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > "$KS_PATH"
+            echo "KEYSTORE_PASSWORD=${KS_PASS}" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=${K_ALIAS}" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=${K_PASS}" >> "$GITHUB_ENV"
+          else
+            keytool -genkeypair -v \
+              -keystore "$KS_PATH" \
+              -storepass "hynmsnap2026" \
+              -keypass "hynmsnap2026" \
+              -alias "hynmsnap" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=hynmsnap, OU=Studio, O=hynmsnap, L=HCM, S=HCM, C=VN"
+            echo "KEYSTORE_PASSWORD=hynmsnap2026" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=hynmsnap" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=hynmsnap2026" >> "$GITHUB_ENV"
+          fi
+          echo "KEYSTORE_FILE=${KS_PATH}" >> "$GITHUB_ENV"
+
+      - name: Build Signed Release APK
+        working-directory: android-app
+        run: gradle assembleRelease --no-daemon
+
+      - name: Prepare & Verify APK Artifact
+        run: |
+          APK_SRC="android-app/app/build/outputs/apk/release/app-release.apk"
+          cp "$APK_SRC" hynmsnap.apk
+          ls -lh hynmsnap.apk
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -V | tail -n 1)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs hynmsnap.apk
+          fi
+
+      - name: Publish hynmsnap.apk to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="latest-apk"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" hynmsnap.apk --clobber
+          else
+            gh release create "$TAG" hynmsnap.apk \
+              --title "hynmsnap Android App (APK)" \
+              --notes "Ứng dụng Photobooth hynmsnap chính thức cho Android. Tự động cập nhật kho 32 Frame, 8 bố cục, Làm đẹp da thật & Video Recap Timelapse. Lưu ảnh & video thẳng vào Thư viện!"
+          fi

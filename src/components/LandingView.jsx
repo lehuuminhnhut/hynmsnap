@@ -1,5 +1,5 @@
 import React from 'react';
-import { Camera, ImagePlus, Sparkles, Film, Wand2, Check } from 'lucide-react';
+import { Camera, ImagePlus, Sparkles, Film, Wand2, Check, Download, Smartphone } from 'lucide-react';
 import { LAYOUTS } from '../data/presets';
 import { MONETIZATION_CONFIG } from '../data/monetization';
 
@@ -30,7 +30,14 @@ function PreviewStripCard({ bg, border, title, dateText, emojis, className }) {
   );
 }
 
-export default function LandingView({ selectedLayout, onSelectLayout, onStartMode, onQuickDemo }) {
+export default function LandingView({
+  selectedLayout,
+  onSelectLayout,
+  onStartMode,
+  onQuickDemo,
+  showInstallApp,
+  onOpenInstall,
+}) {
   return (
     <main className="mx-auto max-w-5xl px-4 pb-16 pt-6 sm:pt-10">
       {/* Hero Grid */}
@@ -38,7 +45,7 @@ export default function LandingView({ selectedLayout, onSelectLayout, onStartMod
         <div className="lg:col-span-7">
           <div className="inline-flex items-center gap-2 rounded-full border border-stone-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-ink shadow-sm">
             <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            <span>Miễn phí 100% · Chụp ngay không cần tải app</span>
+            <span>Miễn phí 100% · Chụp ngay hoặc tải App Android / iOS</span>
           </div>
 
           <h1 className="mt-4 text-3xl font-extrabold leading-[1.15] tracking-tight text-ink sm:text-5xl">
@@ -48,7 +55,7 @@ export default function LandingView({ selectedLayout, onSelectLayout, onStartMod
 
           <p className="mt-3.5 max-w-xl text-sm leading-relaxed text-muted sm:text-base">
             Chụp 4-cut trực tiếp hoặc ghép ảnh sẵn từ thư viện. Xuất ảnh sắc nét kèm{' '}
-            <strong className="font-semibold text-ink">Video Recap động</strong> như đi chụp Photoism ngoài tiệm —
+            <strong className="font-semibold text-ink">Video Recap Timelapse</strong> như đi chụp Photoism ngoài tiệm —
             full bộ Frame <strong className="font-semibold text-ink">Noel, Tết 2027, Hàn Quốc &amp; Y2K</strong>.
           </p>
 
@@ -160,6 +167,36 @@ export default function LandingView({ selectedLayout, onSelectLayout, onStartMod
               <span>Muốn xem thử Frame trước? Bấm dùng {selectedLayout.shots} ảnh mẫu ngay</span>
             </button>
           </div>
+
+          {/* Official App Download Banner */}
+          {showInstallApp && onOpenInstall && (
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200/90 bg-white p-3.5 shadow-card">
+              <div className="flex items-center gap-3">
+                <img
+                  src="./icon-192.png"
+                  alt="App hynmsnap"
+                  className="h-11 w-11 rounded-xl shadow-sm ring-1 ring-black/10"
+                />
+                <div>
+                  <p className="flex items-center gap-1.5 text-xs font-extrabold text-ink sm:text-sm">
+                    <Smartphone className="h-3.5 w-3.5 text-emerald-600" />
+                    <span>Tải App hynmsnap về máy</span>
+                  </p>
+                  <p className="text-[11px] text-muted">
+                    Có sẵn file Android (.APK) &amp; iOS · Lưu ảnh &amp; Video thẳng Thư viện
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenInstall}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-extrabold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98]"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Tải App ngay</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Visual Showcase */}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, RotateCcw, Crown } from 'lucide-react';
+import { Sparkles, RotateCcw, Crown, Smartphone } from 'lucide-react';
 import { BRAND_NAME } from '../data/presets';
 
 const STEPS = [
@@ -8,7 +8,7 @@ const STEPS = [
   { id: 'result', label: '3. Lưu' },
 ];
 
-export default function Header({ step, onResetHome, vipStatus, onOpenVip }) {
+export default function Header({ step, onResetHome, vipStatus, onOpenVip, showInstallApp, onOpenInstall }) {
   const vipLabel =
     vipStatus?.mode === 'permanent'
       ? 'VIP Vĩnh viễn'
@@ -54,6 +54,17 @@ export default function Header({ step, onResetHome, vipStatus, onOpenVip }) {
                 );
               })}
             </div>
+          )}
+
+          {showInstallApp && onOpenInstall && (
+            <button
+              type="button"
+              onClick={onOpenInstall}
+              className="inline-flex items-center gap-1 rounded-full border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-bold text-ink shadow-sm transition hover:border-ink hover:bg-sand/60"
+            >
+              <Smartphone className="h-3.5 w-3.5 text-emerald-600" />
+              <span>Tải App</span>
+            </button>
           )}
 
           <button

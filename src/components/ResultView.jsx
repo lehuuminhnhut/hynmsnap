@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { MONETIZATION_CONFIG, getVietQrImageUrl } from '../data/monetization';
 import { BRAND_NAME } from '../data/presets';
-import { dataUrlToBlob, getBrowserEnvironment } from '../utils/inAppBrowser';
+import { dataUrlToBlob, getBrowserEnvironment, saveFileViaNativeBridge } from '../utils/inAppBrowser';
 import { createTemporaryHttpsUrl } from '../utils/tempShare';
 
 export default function ResultView({
@@ -85,6 +85,21 @@ export default function ResultView({
     if (!finalImageUrl || preparingDownload) return;
     const filename = `${BRAND_NAME}-${Date.now()}.png`;
 
+    // Trong App Android chính thức hynmsnap: lưu thẳng vào Thư viện ảnh (Pictures/hynmsnap)
+    if (browserEnv.isNativeApp) {
+      setPreparingDownload(true);
+      try {
+        await saveFileViaNativeBridge(finalImageUrl, filename, 'image/png');
+        setShareNote('✓ Đã lưu ảnh PNG sắc nét thẳng vào Thư viện (album hynmsnap)!');
+        setTimeout(() => setShareNote(''), 5000);
+      } catch {
+        setShowInAppSaveModal(true);
+      } finally {
+        setPreparingDownload(false);
+      }
+      return;
+    }
+
     // Trong Messenger / Zalo / Facebook / TikTok:
     // WebView CHỈ tải được link https:// thật (chặn blob:/data:).
     // Tạo link tạm HTTPS (tự xóa sau 1h) rồi kích hoạt tải trực tiếp ngay trong Messenger / Zalo!
@@ -135,6 +150,22 @@ export default function ResultView({
 
     const ext = videoState.ext || 'mp4';
     const filename = `${BRAND_NAME}-recap-${Date.now()}.${ext}`;
+    const mimeType = ext === 'mp4' ? 'video/mp4' : 'video/webm';
+
+    // Trong App Android chính thức hynmsnap: lưu thẳng vào Thư viện Video (Movies/hynmsnap)
+    if (browserEnv.isNativeApp) {
+      setPreparingVideoDownload(true);
+      try {
+        await saveFileViaNativeBridge(videoState.url, filename, mimeType);
+        setShareNote('✓ Đã lưu Video Timelapse thẳng vào Thư viện (Movies/hynmsnap)!');
+        setTimeout(() => setShareNote(''), 5000);
+      } catch {
+        setShareNote('Chưa lưu được video, hãy thử bấm lại lần nữa nhé!');
+      } finally {
+        setPreparingVideoDownload(false);
+      }
+      return;
+    }
 
     if (browserEnv.isInApp) {
       setPreparingVideoDownload(true);

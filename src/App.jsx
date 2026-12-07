@@ -6,11 +6,12 @@ import CaptureView from './components/CaptureView';
 import StudioEditor from './components/StudioEditor';
 import ResultView from './components/ResultView';
 import VipModal from './components/VipModal';
+import InstallAppModal from './components/InstallAppModal';
 import { LAYOUTS, FILTERS, FRAMES, DEFAULT_BEAUTY } from './data/presets';
 import { renderPhotoboothStrip, generateRecapVideo } from './utils/canvasRenderer';
 import { createDemoPhotos } from './utils/demoPhotos';
 import { createTemporaryHttpsUrl, fetchSavedPhotoAsDataUrl } from './utils/tempShare';
-import { getOpenInChromeUrl } from './utils/inAppBrowser';
+import { getBrowserEnvironment, getOpenInChromeUrl } from './utils/inAppBrowser';
 import { getVipStatus, isVipFrame } from './utils/vipAccess';
 
 const DEFAULT_FREE_FRAME = FRAMES.find((f) => !isVipFrame(f.id)) || FRAMES[0];
@@ -29,6 +30,9 @@ export default function App() {
 
   const [vipStatus, setVipStatus] = useState(() => getVipStatus());
   const [showVipModal, setShowVipModal] = useState(false);
+  const [showInstallModal, setShowInstallModal] = useState(false);
+  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState(null);
+  const [isInstalledApp, setIsInstalledApp] = useState(() => getBrowserEnvironment().isStandalone);
 
   const [photos, setPhotos] = useState(Array(LAYOUTS[0].shots).fill(null));
   const [motionFrames, setMotionFrames] = useState(Array(LAYOUTS[0].shots).fill(null));
@@ -40,6 +44,33 @@ export default function App() {
   const [autoDownloadFlag, setAutoDownloadFlag] = useState(false);
   const [finalImageUrl, setFinalImageUrl] = useState('');
   const [videoState, setVideoState] = useState({ status: 'idle', url: '', ext: 'mp4', error: '', progress: 0 });
+
+  // Bắt sự kiện cài đặt PWA gốc trên Android Chrome / Edge / Desktop
+  useEffect(() => {
+    const handleBeforeInstall = (e) => {
+      e.preventDefault();
+      setDeferredInstallPrompt(e);
+    };
+    const handleAppInstalled = () => {
+      setDeferredInstallPrompt(null);
+      setIsInstalledApp(true);
+      setShowInstallModal(false);
+    };
+    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
+    window.addEventListener('appinstalled', handleAppInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+    };
+  }, []);
+
+  async function handleInstallPwa() {
+    if (!deferredInstallPrompt) return false;
+    deferredInstallPrompt.prompt();
+    const { outcome } = await deferredInstallPrompt.userChoice;
+    setDeferredInstallPrompt(null);
+    return outcome === 'accepted';
+  }
 
   // Khi được chuyển từ Messenger / Zalo sang Chrome kèm ?saved=... (& ?savedVideo=...), tự động khôi phục cả Ảnh & Video Recap!
   useEffect(() => {
@@ -286,6 +317,8 @@ export default function App() {
         onResetHome={handleResetHome}
         vipStatus={vipStatus}
         onOpenVip={() => setShowVipModal(true)}
+        showInstallApp={!isInstalledApp}
+        onOpenInstall={() => setShowInstallModal(true)}
       />
 
       {restoringPhoto ? (
@@ -302,6 +335,8 @@ export default function App() {
               onSelectLayout={handleSelectLayout}
               onStartMode={handleStartMode}
               onQuickDemo={handleQuickDemo}
+              showInstallApp={!isInstalledApp}
+              onOpenInstall={() => setShowInstallModal(true)}
             />
           )}
 
@@ -383,6 +418,13 @@ export default function App() {
         onVipUpdated={(nextStatus) => {
           setVipStatus(nextStatus);
         }}
+      />
+
+      <InstallAppModal
+        isOpen={showInstallModal}
+        onClose={() => setShowInstallModal(false)}
+        deferredPrompt={deferredInstallPrompt}
+        onInstallPwa={handleInstallPwa}
       />
     </div>
   );

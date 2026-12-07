@@ -14,6 +14,7 @@ Web Photobooth online tối ưu cho điện thoại (Mobile-first & TikTok In-Ap
 - **Làm đẹp da thật & Filter:** Xử lý riêng vùng da theo không gian màu YCbCr (Mịn da giữ nét, Trắng sáng da, Hồng hào không làm cháy nền) + 10 bộ lọc màu Hàn Quốc + Caption & Sticker kéo thả.
 - **Video Recap Timelapse kiểu tiệm Hàn:** Full khung hình camera thực tế, tua nhanh cảnh hậu trường tạo dáng + đứng hình sắc nét ~0.8s ở từng tấm vừa chụp (hỗ trợ cả `0s`, `3s`, `5s`).
 - **Tối ưu Messenger / Zalo / TikTok:** Tự chuyển ảnh & Video Recap sang Chrome để tải về máy 1 chạm, vẫn giữ nguyên watermark `hynmsnap`.
+- **Tải thành App trên điện thoại (Android .APK & iOS PWA):** Có nút **Tải App** ngay trên web cho phép tải trực tiếp file `hynmsnap.apk` (~200 KB, tự động build & ký phát hành qua GitHub Actions, lưu ảnh/video thẳng vào Thư viện `Pictures/hynmsnap` & `Movies/hynmsnap`) hoặc cài PWA 1 chạm trên Android Chrome / iPhone Safari.
 - **Kiếm tiền 0đ:** Vietcombank VietQR (`LE HUU MINH NHUT` · `1063349587`), VIP 24h qua Shopee Affiliate + mở khóa VIP vĩnh viễn 10k bằng mã kích hoạt, và 4 kênh nhận làm Frame riêng (29k+).
 
 ## Cấu hình thông tin nhận tiền & liên hệ
